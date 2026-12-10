@@ -1,0 +1,158 @@
+// ===== Tabela: _Medidas =====
+
+Hoje =
+MAX ( Config[Hoje] )
+
+Dias no período =
+COUNTROWS ( dCalendario ) + 0
+
+Atualizado em =
+"Atualizado em " & FORMAT ( MAX ( Config[AtualizadoEm] ), "dd/MM/yyyy HH:mm" )
+
+Período selecionado =
+VAR i = MIN ( dCalendario[Data] )
+VAR f = MAX ( dCalendario[Data] )
+RETURN
+    IF ( ISBLANK ( i ), "Sem dados", FORMAT ( i, "dd/MM/yyyy" ) & " a " & FORMAT ( f, "dd/MM/yyyy" ) & "  ·  " & [Dias no período] & " dias" )
+
+Serviços =
+CALCULATE ( COUNTROWS ( Servicos ), Servicos[Ativo] = TRUE () ) + 0
+
+Serviços cancelados =
+CALCULATE ( COUNTROWS ( Servicos ), Servicos[Ativo] = FALSE () ) + 0
+
+Horas trabalhadas =
+CALCULATE ( SUM ( Servicos[HorasHorimetro] ), Servicos[Ativo] = TRUE () ) + 0
+
+Horas de relógio =
+CALCULATE ( SUM ( Servicos[HorasRelogio] ), Servicos[Ativo] = TRUE () ) + 0
+
+Diferença horímetro x relógio =
+[Horas trabalhadas] - [Horas de relógio]
+
+Horímetro sem lançamento =
+CALCULATE ( SUM ( Servicos[LacunaHorimetro] ), Servicos[Ativo] = TRUE (), Servicos[LacunaHorimetro] > 0 ) + 0
+
+Serviços com lacuna de horímetro =
+CALCULATE ( COUNTROWS ( Servicos ), Servicos[Ativo] = TRUE (), Servicos[LacunaHorimetro] > 0 ) + 0
+
+Horas por serviço =
+DIVIDE ( [Horas trabalhadas], [Serviços] )
+
+Serviços com falta de caixa =
+CALCULATE ( [Serviços], Servicos[FaltaCaixa] = TRUE () ) + 0
+
+Minutos de falta de caixa =
+CALCULATE ( SUM ( Servicos[FaltaCaixaMin] ), Servicos[Ativo] = TRUE () ) + 0
+
+Avaliação Bom =
+CALCULATE ( [Serviços], Servicos[Avaliacao] = "Bom" ) + 0
+
+% Bom =
+DIVIDE ( [Avaliação Bom], [Serviços] )
+
+Avaliação Regular =
+CALCULATE ( [Serviços], Servicos[Avaliacao] = "Regular" ) + 0
+
+% Regular =
+DIVIDE ( [Avaliação Regular], [Serviços] )
+
+Avaliação Ruim =
+CALCULATE ( [Serviços], Servicos[Avaliacao] = "Ruim" ) + 0
+
+% Ruim =
+DIVIDE ( [Avaliação Ruim], [Serviços] )
+
+Texto falta de caixa =
+VAR n = [Serviços com falta de caixa]
+VAR mins = [Minutos de falta de caixa]
+RETURN
+    IF ( n = 0, "Nenhuma falta de caixa no período", n & IF ( n = 1, " serviço", " serviços" ) & " com falta de caixa no período (" & FORMAT ( mins, "#,0" ) & " min)" )
+
+Cor alerta falta de caixa =
+IF ( [Serviços com falta de caixa] > 0, "#C4291C", "#5F6680" )
+
+Atendimentos de sala =
+CALCULATE ( COUNTROWS ( ServicoSala ), ServicoSala[Ativo] = TRUE () ) + 0
+
+Texto lacunas =
+VAR h = [Horímetro sem lançamento]
+VAR n = [Serviços com lacuna de horímetro]
+RETURN
+    IF ( h > 0, FORMAT ( h, "#,0.0" ) & " h de horímetro sem lançamento em " & n & IF ( n = 1, " serviço", " serviços" ) & " no período", "Nenhuma lacuna de horímetro no período" )
+
+Dias atendidos =
+CALCULATE ( DISTINCTCOUNT ( ServicoSala[DataOperacional] ), ServicoSala[Ativo] = TRUE () ) + 0
+
+Aderência =
+VAR dias = [Dias no período]
+RETURN
+    AVERAGEX (
+        CALCULATETABLE ( VALUES ( dSala[Sala] ), dSala[Ativa] = TRUE () ),
+        DIVIDE ( [Dias atendidos], dias )
+    )
+
+Aderência janela curta =
+VAR j = MAX ( Config[JanelaAderenciaCurta] )
+RETURN
+    CALCULATE ( [Aderência], FILTER ( ALL ( dCalendario ), dCalendario[OffsetDias] > -j ) )
+
+Aderência janela longa =
+VAR j = MAX ( Config[JanelaAderenciaLonga] )
+RETURN
+    CALCULATE ( [Aderência], FILTER ( ALL ( dCalendario ), dCalendario[OffsetDias] > -j ) )
+
+Rótulo janela curta =
+"Aderência " & MAX ( Config[JanelaAderenciaCurta] ) & " dias"
+
+Rótulo janela longa =
+"Aderência " & MAX ( Config[JanelaAderenciaLonga] ) & " dias"
+
+Salas atendidas =
+CALCULATE ( DISTINCTCOUNT ( ServicoSala[Sala] ), ServicoSala[Ativo] = TRUE () ) + 0
+
+Performance =
+VAR planejadas = MAX ( Config[SalasPlanejadasDia] )
+RETURN
+    AVERAGEX (
+        VALUES ( dCalendario[Data] ),
+        DIVIDE ( CALCULATE ( DISTINCTCOUNT ( ServicoSala[Sala] ), ServicoSala[Ativo] = TRUE (), REMOVEFILTERS ( dSala ) ) + 0, planejadas )
+    )
+
+Status sala-dia =
+VAR atendida = [Dias atendidos] > 0
+VAR d = MAX ( dCalendario[Data] )
+RETURN
+    SWITCH ( TRUE (), atendida, "●", d = [Hoje], "○", "●" )
+
+Cor status sala-dia =
+VAR atendida = [Dias atendidos] > 0
+VAR d = MAX ( dCalendario[Data] )
+RETURN
+    SWITCH ( TRUE (), atendida, "#1A7A43", d = [Hoje], "#8A90A6", "#C4291C" )
+
+Texto status sala-dia =
+VAR atendida = [Dias atendidos] > 0
+VAR d = MAX ( dCalendario[Data] )
+RETURN
+    SWITCH ( TRUE (), atendida, "Atendida", d = [Hoje], "Aguardando (dia em andamento)", "Não atendida" )
+
+Salas aguardando hoje =
+VAR h = [Hoje]
+VAR faltam =
+    FILTER (
+        CALCULATETABLE ( VALUES ( dSala[Sala] ), dSala[Ativa] = TRUE (), REMOVEFILTERS ( dSala ) ),
+        CALCULATE ( [Dias atendidos], REMOVEFILTERS ( dCalendario ), dCalendario[Data] = h ) = 0
+    )
+RETURN
+    IF ( ISEMPTY ( faltam ), "Todas as salas já atendidas hoje", "Aguardando hoje: " & CONCATENATEX ( faltam, dSala[Sala], ", ", dSala[Sala], ASC ) )
+
+Cor performance dia =
+VAR p = [Performance]
+RETURN
+    SWITCH ( TRUE (), ISBLANK ( p ), "#8A90A6", p >= 1, "#1A7A43", p = 0, "#C4291C", "#D98A00" )
+
+Título detalhe do dia =
+VAR d = SELECTEDVALUE ( dCalendario[Data] )
+RETURN
+    IF ( ISBLANK ( d ), "Detalhe do período", "Detalhe do dia " & FORMAT ( d, "dd/MM/yyyy" ) )

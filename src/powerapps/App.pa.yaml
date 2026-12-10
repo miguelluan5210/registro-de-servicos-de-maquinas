@@ -1,0 +1,100 @@
+# ************************************************************************************************
+# Warning: YAML source code for Canvas Apps should only be used to review changes made within Power Apps Studio and for minor edits (Preview).
+# Use the maker portal to create and edit your Power Apps.
+#
+# The schema file for Canvas Apps is available at https://go.microsoft.com/fwlink/?linkid=2304907
+#
+# For more information, visit https://go.microsoft.com/fwlink/?linkid=2292623
+# ************************************************************************************************
+App:
+  Properties:
+    Formulas: |-
+      =// ===== Controle de Varredeiras · fórmulas nomeadas =====
+      // --- Paleta (igual ao app de estoque) ---
+      nfAzul = ColorValue("#113CEA");
+      nfAzulEscuro = ColorValue("#0A2BB5");
+      nfAzulClaro = ColorValue("#EAF0FF");
+      nfAzulClaroHover = ColorValue("#DEE7FF");
+      nfAzulClaroForte = ColorValue("#CFDCFF");
+      nfMarinho = ColorValue("#000064");
+      nfCiano = ColorValue("#0FD3E8");
+      nfFundo = ColorValue("#F2F4F8");
+      nfSuperficie = ColorValue("#FFFFFF");
+      nfTexto = ColorValue("#11163D");
+      nfTextoSec = ColorValue("#5F6680");
+      nfTextoTer = ColorValue("#8A90A6");
+      nfLinha = ColorValue("#E6E9F0");
+      nfCampo = ColorValue("#EEF1F6");
+      nfCampoHover = ColorValue("#E5E9F0");
+      nfDesab = ColorValue("#E9ECF3");
+      nfAlca = ColorValue("#D5D9E3");
+      nfVeu = RGBA(11, 15, 58, 0.42);
+      // --- Situação (sempre junto com texto) ---
+      nfVermelho = ColorValue("#C4291C");
+      nfVermelhoTexto = ColorValue("#A3241A");
+      nfVermelhoFundo = ColorValue("#FDECEA");
+      nfAmbar = ColorValue("#D98A00");
+      nfAmbarTexto = ColorValue("#9A5B00");
+      nfAmbarFundo = ColorValue("#FFF4E0");
+      nfVerde = ColorValue("#1A7A43");
+      nfVerdeFundo = ColorValue("#E7F5EC");
+      // --- Fonte e tamanhos de tela ---
+      nfFonte = Font.'Segoe UI';
+      nfCelular = App.Width < 600;
+      nfDuasColunas = App.Width >= 900;
+      nfMenuLargo = App.Width >= 1100;
+      nfMargem = If(App.Width < 400, 16, App.Width < 600, 20, App.Width < 1100, 24, 36);
+      nfLargLista = If(App.Width >= 1300, 440, 380);
+      nfLargForm = Min(760, App.Width - If(nfCelular, 0, If(nfMenuLargo, 240, 84) + 1) - 2 * nfMargem);
+      // --- Usuário e perfil ---
+      nfEmail = Lower(User().Email);
+      nfNivel = Switch(varPerfil, "ADMIN", 3, "SUPERVISOR", 2, "OPERADOR", 1, 0);
+      nfAdmin = nfNivel >= 3;
+      nfSupervisor = nfNivel >= 2;
+      nfNomePerfil = Switch(varPerfil, "ADMIN", "Administrador", "SUPERVISOR", "Supervisor", "OPERADOR", "Operador", "Sem acesso");
+      nfPrimeiroNome = Proper(First(Split(Trim(Coalesce(varUsuario.Nome, "")), " ")).Value);
+      nfNomeCurto = With({p: Split(Trim(Coalesce(varUsuario.Nome, "")), " ")}, If(CountRows(p) > 1, First(p).Value & " " & Last(p).Value, Coalesce(varUsuario.Nome, nfEmail)));
+      nfIniciais = With({p: Split(Trim(Coalesce(varUsuario.Nome, nfEmail)), " ")}, Upper(Left(First(p).Value, 1) & If(CountRows(p) > 1, Left(Last(p).Value, 1), "")));
+      // --- Menu (Nivel: 1 operador, 2 supervisor, 3 administrador) ---
+      nfMenu = Filter(
+          Table(
+              {Texto: "Início", Icone: Icon.Home, Tela: scrInicio, Nivel: 1},
+              {Texto: "Novo serviço", Icone: Icon.Add, Tela: scrServico, Nivel: 1},
+              {Texto: "Histórico", Icone: Icon.History, Tela: scrHistorico, Nivel: 1},
+              {Texto: "Cadastros", Icone: Icon.Settings, Tela: scrCadastros, Nivel: 3}
+          ),
+          Nivel <= nfNivel
+      );
+      // --- Cadastros (colCad = lstCadastros) ---
+      nfMaquinas = Sort(Filter(colCad, Tipo.Value = "Máquina" && Coalesce(Ativo, true)), Ordem);
+      nfSalas = Sort(Filter(colCad, Tipo.Value = "Sala" && Coalesce(Ativo, true)), Ordem);
+      nfMaquinasTodas = Sort(Filter(colCad, Tipo.Value = "Máquina"), Ordem);
+      nfSalasTodas = Sort(Filter(colCad, Tipo.Value = "Sala"), Ordem);
+      // --- Operadores ativos (colUsr = lstUsuarios). Quem tem o perfil antigo "Piloto" também entra ---
+      nfOperadores = Sort(Filter(colUsr, Coalesce(Ativo, true) && !IsBlank(Email) && !(Perfil.Value in ["Administrador", "Supervisor"])), Title);
+      // --- Dia operacional: começa às InicioDiaOperacional (padrão 22h) do dia anterior ---
+      nfDiaOp = If(Hour(Now()) >= Coalesce(varHoraIniDia, 22), DateAdd(Today(), 1, TimeUnit.Days), Today());
+      // --- Serviços ativos do dia operacional atual (colDiaServ) ---
+      nfServDia = Filter(colDiaServ, Situacao.Value = "Ativo" && Text(DataOperacional, "yyyy-mm-dd") = Text(nfDiaOp, "yyyy-mm-dd"));
+      // --- Serviços ativos que começaram hoje (00:00 às 24:00) ---
+      nfServHoje = Filter(colDiaServ, Situacao.Value = "Ativo" && Text(Inicio, "yyyy-mm-dd") = Text(Today(), "yyyy-mm-dd"));
+      // --- Salas no dia de hoje (calendário) + último lançamento de cada sala (colUltSala) ---
+      nfSalasDia = AddColumns(
+          AddColumns(
+              nfSalas As s,
+              Servicos, Filter(nfServHoje As v, Switch(s.Codigo, "2", v.Sala_2, "3", v.Sala_3, "4", v.Sala_4, "5A", v.Sala_5A, "5B", v.Sala_5B, "6", v.Sala_6, "7", v.Sala_7, false)),
+              Ult, LookUp(colUltSala, Codigo = s.Codigo).Ult
+          ),
+          Qtd, CountRows(Servicos),
+          Hora, Text(First(Sort(Servicos, Inicio)).Inicio, "hh:mm"),
+          Estado, If(CountRows(Servicos) = 0, "PENDENTE", !IsEmpty(Filter(Servicos, Avaliacao.Value = "Ruim")), "ATENCAO", "ATENDIDA")
+      );
+      nfQtdAtendidas = CountRows(Filter(nfSalasDia, Qtd > 0));
+      // --- Máquinas ativas: serviços no dia operacional e último lançamento (ontem ou hoje) ---
+      nfMaqDia = AddColumns(
+          nfMaquinas As m,
+          Qtd, CountRows(Filter(nfServDia, Maquina = m.Codigo)),
+          Ult, First(Sort(Filter(colDiaServ, Maquina = m.Codigo && Situacao.Value = "Ativo"), Fim, SortOrder.Descending))
+      );
+    StartScreen: =scrInicio
+    Theme: =PowerAppsTheme

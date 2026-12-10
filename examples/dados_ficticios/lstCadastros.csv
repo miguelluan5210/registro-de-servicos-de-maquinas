@@ -1,0 +1,17 @@
+Tipo,Codigo,Valor,Ordem,Ativo
+Máquina,1001,,1,True
+Máquina,1002,,2,True
+Máquina,1003,,3,True
+Sala,2,,1,True
+Sala,3,,2,True
+Sala,4,,3,True
+Sala,5A,,4,True
+Sala,5B,,5,True
+Sala,6,,6,True
+Sala,7,,7,True
+Parâmetro,InicioDiaOperacional,22:00,,True
+Parâmetro,SalasPlanejadasDia,7,,True
+Parâmetro,JanelaAderenciaCurta,7,,True
+Parâmetro,JanelaAderenciaLonga,31,,True
+Parâmetro,LimiteDifHorimetroRelogio,,,True
+Parâmetro,PrazoEdicaoOperadorHoras,,,True
