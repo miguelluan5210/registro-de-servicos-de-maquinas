@@ -4,6 +4,8 @@ Controle dos serviços das varredeiras que limpam as salas de uma área industri
 
 > Versão de portfólio. Nomes de listas, endereços e fontes de dados foram trocados ou removidos, e os dados de exemplo são fictícios. Nas imagens, a marca da empresa, os códigos das máquinas e os nomes e e-mails das pessoas foram borrados.
 
+**In English:** Service log for the sweeper machines that clean the rooms of an industrial area: a responsive Power Apps + SharePoint app (desktop and phone) with hour meter validation and a full audit trail, and a Power BI report on adherence, hours worked and missing entries. Portfolio version: names, data sources and data were replaced or removed.
+
 ![Tela inicial do app](assets/screenshots/01-app-inicio.png)
 
 
