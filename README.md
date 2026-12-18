@@ -48,7 +48,7 @@ As varredeiras passam pelas salas em todos os turnos, e o registro era feito num
 
 ## Como funciona na prática
 
-1. O usuário entra pelo e-mail corporativo. O perfil vem do cadastro de usuários: **Operador**, **Supervisor** ou **Administrador**.
+1. O usuário entra pelo e-mail corporativo. O perfil vem de uma lista única de usuários, usada por todos os apps: **Operador**, **Supervisor** ou **Administrador**. Quem é só Consulta não entra neste app.
 2. Na tela **Início**, vê as salas do dia (atendidas ou não, com o último lançamento de cada uma) e as máquinas no dia operacional.
 3. Em **Novo serviço**, preenche na ordem: máquina, sala, horário, resultado (horímetros, avaliação, falta de caixa, basculamento) e quem operou. O app sugere o horímetro inicial a partir do último serviço da máquina.
 4. Antes de salvar, o app mostra os **erros**, que bloqueiam, e os **avisos**, que pedem confirmação.

@@ -12,7 +12,7 @@ Screens:
       Fill: =nfFundo
       OnVisible: |-
         =UpdateContext({locFormU: false});
-        If(nfAdmin, Concurrent(ClearCollect(colUsr, lstUsuarios), ClearCollect(colCad, lstCadastros)))
+        If(nfAdmin, Concurrent(ClearCollect(colUsr, AddColumns(lstUsuariosApps, PerfilVar, Switch(Upper(Trim(Perfil)), "ADMIN", "Administrador", "LANCADOR", If(Coalesce(SupVarredeira, false), "Supervisor", "Operador"), "Consulta"))), ClearCollect(colCad, lstCadastros)))
     Children:
     - conRaizCad:
         Control: GroupContainer@1.5.0
@@ -675,7 +675,7 @@ Screens:
                     - lblUsrDicaCad:
                         Control: Label@2.5.1
                         Properties:
-                          Text: ="O e-mail tem que ser o mesmo do login. Operador lança e vê os próprios serviços; Supervisor vê tudo, corrige e lança pelos operadores; Administrador também mexe nos cadastros."
+                          Text: "=\"O e-mail tem que ser o mesmo do login. Operador lança e vê os próprios serviços; Supervisor vê tudo, corrige e lança pelos operadores; Administrador também mexe nos cadastros; Consulta não entra neste app.\""
                           Font: =nfFonte
                           PaddingTop: =0
                           PaddingBottom: =0
@@ -816,7 +816,7 @@ Screens:
                             - lblUTagCad:
                                 Control: Label@2.5.1
                                 Properties:
-                                  Text: =If(Coalesce(ThisItem.Ativo, true), If(ThisItem.Perfil.Value in ["Administrador", "Supervisor"], ThisItem.Perfil.Value, "Operador"), "Inativo")
+                                  Text: "=If(Coalesce(ThisItem.Ativo, true), ThisItem.PerfilVar, \"Inativo\")"
                                   Font: =nfFonte
                                   PaddingTop: =0
                                   PaddingBottom: =0
@@ -851,7 +851,7 @@ Screens:
                               Y: =0
                               Width: =Parent.TemplateWidth
                               Height: =64
-                              OnSelect: '=UpdateContext({locU: ThisItem, locUNome: ThisItem.Title, locUEmail: ThisItem.Email, locUMat: Coalesce(ThisItem.Matricula, ""), locUPerfil: If(ThisItem.Perfil.Value in ["Administrador", "Supervisor"], ThisItem.Perfil.Value, "Operador"), locUAtivo: Coalesce(ThisItem.Ativo, true), locUErros: "", locFormU: true}); Reset(txtUNomeCad); Reset(txtUEmailCad); Reset(txtUMatCad); Reset(txtUBuscaCad)'
+                              OnSelect: "=UpdateContext({locU: ThisItem, locUNome: ThisItem.Title, locUEmail: ThisItem.Email, locUMat: Coalesce(ThisItem.Matricula, \"\"), locUPerfil: ThisItem.PerfilVar, locUAtivo: Coalesce(ThisItem.Ativo, true), locUErros: \"\", locFormU: true}); Reset(txtUNomeCad); Reset(txtUEmailCad); Reset(txtUMatCad); Reset(txtUBuscaCad)"
                               Fill: =RGBA(0, 0, 0, 0)
                               HoverFill: =RGBA(17, 22, 61, 0.04)
                               PressedFill: =RGBA(17, 22, 61, 0.08)
@@ -953,7 +953,7 @@ Screens:
                         - txtNovaMaqCad:
                             Control: Classic/TextInput@2.3.2
                             Properties:
-                              HintText: '="Código da nova máquina (ex.: 1001)"'
+                              HintText: '="Código da nova máquina (ex.: 10544)"'
                               Default: =""
                               Font: =nfFonte
                               Size: =12
@@ -2062,13 +2062,13 @@ Screens:
             Control: Gallery@2.15.0
             Variant: Horizontal
             Properties:
-              Items: '=Table({v: "Operador"}, {v: "Supervisor"}, {v: "Administrador"})'
+              Items: "=Table({v: \"Administrador\"}, {v: \"Supervisor\"}, {v: \"Operador\"}, {v: \"Consulta\"})"
               TemplatePadding: =0
               ShowScrollbar: =false
               BorderThickness: =0
               Fill: =RGBA(0, 0, 0, 0)
               TabIndex: =0
-              TemplateSize: =138
+              TemplateSize: "=RoundDown(Self.Width / 4, 0)"
               Height: =40
               AccessibleLabel: ="Perfil"
               FillPortions: =0
@@ -2095,7 +2095,7 @@ Screens:
             - galUPerfilCadTxt:
                 Control: Label@2.5.1
                 Properties:
-                  Text: =ThisItem.v
+                  Text: "=If(nfCelular && ThisItem.v = \"Administrador\", \"Admin\", ThisItem.v)"
                   Font: =nfFonte
                   PaddingTop: =0
                   PaddingBottom: =0
@@ -2104,7 +2104,7 @@ Screens:
                   VerticalAlign: =VerticalAlign.Middle
                   TabIndex: =-1
                   Wrap: =false
-                  Size: =10.5
+                  Size: "=If(nfCelular, 9, 10.5)"
                   Color: =If(locUPerfil = ThisItem.v, nfSuperficie, nfTexto)
                   X: =0
                   Y: =0
@@ -2320,8 +2320,9 @@ Screens:
                     If(IsBlank(locUErros),
                         Set(varGravando, true);
                         IfError(
-                            Patch(lstUsuarios, If(IsBlank(locU), Defaults(lstUsuarios), LookUp(lstUsuarios, ID = locU.ID)), {Title: Trim(txtUNomeCad.Text), Email: Lower(Trim(txtUEmailCad.Text)), Matricula: Trim(txtUMatCad.Text), Perfil: {Value: locUPerfil}, Ativo: locUAtivo});
-                            ClearCollect(colUsr, lstUsuarios);
+                            // uma linha por pessoa: o perfil vale pra todos os apps. Supervisor = LANCADOR com SupVarredeira marcado
+                                Patch(lstUsuariosApps, If(IsBlank(locU), Defaults(lstUsuariosApps), LookUp(lstUsuariosApps, ID = locU.ID)), {Title: Trim(txtUNomeCad.Text), Email: Lower(Trim(txtUEmailCad.Text)), Matricula: Trim(txtUMatCad.Text), Perfil: Switch(locUPerfil, "Administrador", "ADMIN", "Consulta", "CONSULTA", "LANCADOR"), SupVarredeira: locUPerfil = "Supervisor", Ativo: locUAtivo});
+                            ClearCollect(colUsr, AddColumns(lstUsuariosApps, PerfilVar, Switch(Upper(Trim(Perfil)), "ADMIN", "Administrador", "LANCADOR", If(Coalesce(SupVarredeira, false), "Supervisor", "Operador"), "Consulta")));
                             UpdateContext({locFormU: false});
                             Notify("Usuário gravado.", NotificationType.Success),
                             UpdateContext({locUErros: "• Não foi possível gravar: " & FirstError.Message})
@@ -2370,10 +2371,10 @@ Screens:
                 Set(varSincronizando, true);
                 Set(varSyncInicio, Now());
                 Set(varSyncOk, true);
-                IfError(Refresh(lstUsuarios), Set(varSyncOk, false));
+                IfError(Refresh(lstUsuariosApps), Set(varSyncOk, false));
                 IfError(Refresh(lstCadastros), Set(varSyncOk, false));
                 IfError(Refresh(lstServicos), Set(varSyncOk, false));
-                IfError(ClearCollect(colUsrSync, lstUsuarios), Set(varSyncOk, false));
+                IfError(ClearCollect(colUsrSync, AddColumns(lstUsuariosApps, PerfilVar, Switch(Upper(Trim(Perfil)), "ADMIN", "Administrador", "LANCADOR", If(Coalesce(SupVarredeira, false), "Supervisor", "Operador"), "Consulta"))), Set(varSyncOk, false));
                 IfError(ClearCollect(colCadSync, lstCadastros), Set(varSyncOk, false));
                 IfError(ClearCollect(colDiaSync, Filter(lstServicos, DataOperacional >= DateAdd(nfDiaOp, -1, TimeUnit.Days) && DataOperacional <= DateAdd(nfDiaOp, 1, TimeUnit.Days))), Set(varSyncOk, false));
                 // só aplica se ninguém começou a gravar enquanto lia
@@ -2381,7 +2382,7 @@ Screens:
                     varSyncOk && !varGravando,
                     Set(varUsrSync, LookUp(colUsrSync, Lower(Trim(Email)) = nfEmail));
                     Set(varPerfilAntes, varPerfil);
-                    Set(varPerfilNovo, If(IsBlank(varUsrSync) || !Coalesce(varUsrSync.Ativo, true), "SEM", Switch(varUsrSync.Perfil.Value, "Administrador", "ADMIN", "Supervisor", "SUPERVISOR", "OPERADOR")));
+                    Set(varPerfilNovo, If(IsBlank(varUsrSync) || !Coalesce(varUsrSync.Ativo, true), "SEM", Switch(varUsrSync.PerfilVar, "Administrador", "ADMIN", "Supervisor", "SUPERVISOR", "Operador", "OPERADOR", "SEM")));
                     If(Concat(colUsrSync, ID & ":" & Text(Modificado, "yyyymmddhhmmss"), ",") <> Concat(colUsr, ID & ":" & Text(Modificado, "yyyymmddhhmmss"), ","), ClearCollect(colUsr, colUsrSync));
                     If(
                         varPerfilNovo <> varPerfil || varUsrSync.Modificado <> varUsr.Modificado,

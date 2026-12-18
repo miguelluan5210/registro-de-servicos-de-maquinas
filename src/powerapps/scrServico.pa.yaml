@@ -14,7 +14,7 @@ Screens:
         =ClearCollect(colSel, FirstN(nfSalas, 0)); Clear(colRespBase);
         If(
             varModo = "EDITAR" && !IsBlank(varEdit),
-            UpdateContext({locData: Date(Year(varEdit.DataOperacional), Month(varEdit.DataOperacional), Day(varEdit.DataOperacional)), locMaq: varEdit.Maquina, locHoraIni: Text(varEdit.Inicio, "hh:mm"), locHoraFim: Text(varEdit.Fim, "hh:mm"), locHorIni: Text(varEdit.HorimetroInicial), locHorFim: Text(varEdit.HorimetroFinal), locAval: varEdit.Avaliacao.Value, locJust: Coalesce(varEdit.JustificativaAvaliacao, ""), locObs: Coalesce(varEdit.Observacao, ""), locFalta: Coalesce(varEdit.FaltaCaixa, false), locFaltaI: If(IsBlank(varEdit.FaltaCaixaInicio), "", Text(varEdit.FaltaCaixaInicio, "hh:mm")), locFaltaF: If(IsBlank(varEdit.FaltaCaixaFim), "", Text(varEdit.FaltaCaixaFim, "hh:mm")), locBasc: Coalesce(varEdit.Basculamento.Value, ""), locTicket: Coalesce(varEdit.TicketDescarte, ""), locRespMat: Coalesce(varEdit.ResponsavelSalaMatricula, ""), locRespNome: Coalesce(varEdit.ResponsavelSalaNome, ""), locOperadorNome: Proper(Trim(varEdit.PilotoNome)), locOperadorEmail: Lower(Trim(varEdit.PilotoEmail))});
+            UpdateContext({locData: Date(Year(varEdit.DataOperacional), Month(varEdit.DataOperacional), Day(varEdit.DataOperacional)), locMaq: varEdit.Maquina, locHoraIni: Text(varEdit.Inicio, "hh:mm"), locHoraFim: Text(varEdit.Fim, "hh:mm"), locHorIni: Text(varEdit.HorimetroInicial), locHorFim: Text(varEdit.HorimetroFinal), locAval: varEdit.Avaliacao.Value, locJust: Coalesce(varEdit.JustificativaAvaliacao, ""), locObs: With({notaBruta: Coalesce(varEdit.Observacao, "")}, With({linhaTicket: Substitute(First(Split(notaBruta, Char(10))).Value, Char(13), "")}, If(varEdit.Basculamento.Value = "Descarte" && IsMatch(linhaTicket, "^#Ticket Descarte: [0-9]+#$"), If(Len(notaBruta) > Len(linhaTicket), Mid(notaBruta, Len(First(Split(notaBruta, Char(10))).Value) + 2, Len(notaBruta)), ""), notaBruta))), locFalta: Coalesce(varEdit.FaltaCaixa, false), locFaltaI: If(IsBlank(varEdit.FaltaCaixaInicio), "", Text(varEdit.FaltaCaixaInicio, "hh:mm")), locFaltaF: If(IsBlank(varEdit.FaltaCaixaFim), "", Text(varEdit.FaltaCaixaFim, "hh:mm")), locBasc: Coalesce(varEdit.Basculamento.Value, ""), locTicket: With({notaBruta: Coalesce(varEdit.Observacao, "")}, With({linhaTicket: Substitute(First(Split(notaBruta, Char(10))).Value, Char(13), "")}, If(varEdit.Basculamento.Value = "Descarte" && IsMatch(linhaTicket, "^#Ticket Descarte: [0-9]+#$"), Mid(linhaTicket, 15, Len(linhaTicket) - 15), ""))), locRespMat: Coalesce(varEdit.ResponsavelSalaMatricula, ""), locRespNome: Coalesce(varEdit.ResponsavelSalaNome, ""), locOperadorNome: Proper(Trim(varEdit.PilotoNome)), locOperadorEmail: Lower(Trim(varEdit.PilotoEmail))});
             ForAll(Filter(nfSalas As s, Switch(s.Codigo, "2", varEdit.Sala_2, "3", varEdit.Sala_3, "4", varEdit.Sala_4, "5A", varEdit.Sala_5A, "5B", varEdit.Sala_5B, "6", varEdit.Sala_6, "7", varEdit.Sala_7, false)), Collect(colSel, ThisRecord));
             If(CountRows(colSel) = 1, Switch(First(colSel).Codigo, "2", ClearCollect(colRespBase, FirstN(Sort(Filter(lstServicos, Sala_2 = true), Inicio, SortOrder.Descending), 300)), "3", ClearCollect(colRespBase, FirstN(Sort(Filter(lstServicos, Sala_3 = true), Inicio, SortOrder.Descending), 300)), "4", ClearCollect(colRespBase, FirstN(Sort(Filter(lstServicos, Sala_4 = true), Inicio, SortOrder.Descending), 300)), "5A", ClearCollect(colRespBase, FirstN(Sort(Filter(lstServicos, Sala_5A = true), Inicio, SortOrder.Descending), 300)), "5B", ClearCollect(colRespBase, FirstN(Sort(Filter(lstServicos, Sala_5B = true), Inicio, SortOrder.Descending), 300)), "6", ClearCollect(colRespBase, FirstN(Sort(Filter(lstServicos, Sala_6 = true), Inicio, SortOrder.Descending), 300)), "7", ClearCollect(colRespBase, FirstN(Sort(Filter(lstServicos, Sala_7 = true), Inicio, SortOrder.Descending), 300)))),
             UpdateContext({locData: nfDiaOp, locMaq: "", locHoraIni: "", locHoraFim: "", locHorIni: "", locHorFim: "", locAval: "", locJust: "", locObs: "", locFalta: false, locFaltaI: "", locFaltaF: "", locBasc: "", locTicket: "", locRespMat: "", locRespNome: "", locOperadorNome: If(nfSupervisor, "", varUsuario.Nome), locOperadorEmail: If(nfSupervisor, "", nfEmail)})
@@ -500,7 +500,7 @@ Screens:
                         - lblSubSrv:
                             Control: Label@2.5.1
                             Properties:
-                              Text: '=If(varModo = "EDITAR", "Registro " & varEdit.ID & " · toda alteração fica na auditoria", "Preencha na ordem: máquina, sala, horário, como ficou e quem operou")'
+                              Text: '=If(varModo = "EDITAR", "Editando o registro " & varEdit.ID, IsBlank(locMaq), "Escolha a máquina que usou.", IsEmpty(colSel), "Agora escolha a sala.", !locHorasOk, "Informe o início e o fim.", IsBlank(txtHorIniSrv.Text) || IsBlank(txtHorFimSrv.Text), "Confira os dois horímetros.", IsBlank(locAval), "Avalie o serviço.", IsBlank(locOperadorEmail), "Selecione o operador.", "Confira os dados antes de salvar.")'
                               Font: =nfFonte
                               PaddingTop: =0
                               PaddingBottom: =0
@@ -543,7 +543,7 @@ Screens:
                     - lblSecQuandoSrv:
                         Control: Label@2.5.1
                         Properties:
-                          Text: ="1. Dia e máquina"
+                          Text: '=If(IsBlank(locMaq), "1. Dia e máquina", "1. Máquina " & locMaq & "  ✓")'
                           Font: =nfFonte
                           PaddingTop: =0
                           PaddingBottom: =0
@@ -638,7 +638,7 @@ Screens:
                         - lblDiaSrv:
                             Control: Label@2.5.1
                             Properties:
-                              Text: '=With({wDt: Coalesce(locData, nfDiaOp)}, With({wD: First(Split(Text(wDt, "dddd", "pt-BR"), "-")).Value}, Upper(Left(wD, 1)) & Mid(wD, 2, 2)) & ", " & Text(wDt, "dd/mm/yyyy", "pt-BR") & If(wDt = nfDiaOp, "  ·  dia de hoje", ""))'
+                              Text: '=With({wDt: Coalesce(locData, nfDiaOp)}, With({wD: First(Split(Text(wDt, "dddd", "pt-BR"), "-")).Value}, Upper(Left(wD, 1)) & Mid(wD, 2, 2)) & ", " & Text(wDt, "dd/mm/yyyy", "pt-BR") & If(!nfCelular && wDt = nfDiaOp, "  ·  dia atual", ""))'
                               Font: =nfFonte
                               PaddingTop: =0
                               PaddingBottom: =0
@@ -731,7 +731,7 @@ Screens:
                     - lblMaqRotSrv:
                         Control: Label@2.5.1
                         Properties:
-                          Text: ="Máquina"
+                          Text: '="Qual máquina você usou?"'
                           Font: =nfFonte
                           PaddingTop: =0
                           PaddingBottom: =0
@@ -827,12 +827,13 @@ Screens:
                         - btnMaqSrv:
                             Control: Classic/Button@2.2.0
                             Properties:
+                              TabIndex: '=0'
                               Text: =""
                               X: =0
                               Y: =0
                               Width: =Parent.TemplateWidth - 10
                               Height: =54
-                              OnSelect: '=UpdateContext({locMaq: ThisItem.Codigo, locConfirmar: false}); UpdateContext({locUltimo: First(Sort(Filter(lstServicos, Maquina = ThisItem.Codigo && Situacao.Value = "Ativo"), Inicio, SortOrder.Descending))}); If(varModo <> "EDITAR" && !IsBlank(locUltimo), UpdateContext({locHorIni: Text(locUltimo.HorimetroFinal)}); Reset(txtHorIniSrv))'
+                              OnSelect: '=If(locMaq <> ThisItem.Codigo, UpdateContext({locMaq: ThisItem.Codigo, locConfirmar: false}); UpdateContext({locUltimo: First(Sort(Filter(lstServicos, Maquina = ThisItem.Codigo && Situacao.Value = "Ativo"), Inicio, SortOrder.Descending))}); If(varModo <> "EDITAR", UpdateContext({locHorIni: If(IsBlank(locUltimo), "", Text(locUltimo.HorimetroFinal))}); Reset(txtHorIniSrv)))'
                               Fill: =RGBA(0, 0, 0, 0)
                               HoverFill: =RGBA(17, 22, 61, 0.04)
                               PressedFill: =RGBA(17, 22, 61, 0.08)
@@ -842,7 +843,7 @@ Screens:
                               HoverBorderColor: =RGBA(0, 0, 0, 0)
                               PressedBorderColor: =RGBA(0, 0, 0, 0)
                               FocusedBorderThickness: =2
-                              FocusedBorderColor: =nfCiano
+                              FocusedBorderColor: '=nfAzul'
                               AutoDisableOnSelect: =false
                               RadiusTopLeft: =14
                               RadiusTopRight: =14
@@ -876,7 +877,7 @@ Screens:
                     - lblSecSalasSrv:
                         Control: Label@2.5.1
                         Properties:
-                          Text: ="2. Sala atendida"
+                          Text: '=If(CountRows(colSel) = 1, "2. Sala " & First(colSel).Codigo & "  ✓", "2. Sala atendida")'
                           Font: =nfFonte
                           PaddingTop: =0
                           PaddingBottom: =0
@@ -896,7 +897,7 @@ Screens:
                     - lblSalasDicaSrv:
                         Control: Label@2.5.1
                         Properties:
-                          Text: ="Toque na sala que esse serviço atendeu (uma por lançamento)."
+                          Text: '="Toque em uma sala. “Hoje” indica que já houve serviço."'
                           Font: =nfFonte
                           PaddingTop: =0
                           PaddingBottom: =0
@@ -970,7 +971,7 @@ Screens:
                         - lblSalaJaSrv:
                             Control: Label@2.5.1
                             Properties:
-                              Text: =If(LookUp(nfSalasDia, Codigo = ThisItem.Codigo).Qtd > 0, "já tem hoje", "")
+                              Text: '=If(LookUp(nfSalasDia, Codigo = ThisItem.Codigo).Qtd > 0, "Hoje", "")'
                               Font: =nfFonte
                               PaddingTop: =0
                               PaddingBottom: =0
@@ -989,6 +990,7 @@ Screens:
                         - btnSalaSrv:
                             Control: Classic/Button@2.2.0
                             Properties:
+                              TabIndex: '=0'
                               Text: =""
                               X: =0
                               Y: =0
@@ -1004,7 +1006,7 @@ Screens:
                               HoverBorderColor: =RGBA(0, 0, 0, 0)
                               PressedBorderColor: =RGBA(0, 0, 0, 0)
                               FocusedBorderThickness: =2
-                              FocusedBorderColor: =nfCiano
+                              FocusedBorderColor: '=nfAzul'
                               AutoDisableOnSelect: =false
                               RadiusTopLeft: =14
                               RadiusTopRight: =14
@@ -1014,7 +1016,7 @@ Screens:
                     - lblSalasSelSrv:
                         Control: Label@2.5.1
                         Properties:
-                          Text: '=If(IsEmpty(colSel), "Nenhuma sala selecionada", CountRows(colSel) > 1, "Registro antigo com " & CountRows(colSel) & " salas (" & Concat(Sort(colSel, Ordem), Codigo, ", ") & "): toque na sala que fica", "Selecionada: sala " & First(colSel).Codigo)'
+                          Text: '=If(IsEmpty(nfSalas), "Sem sala ativa. Avise o administrador.", IsEmpty(colSel), "Escolha a sala acima.", CountRows(colSel) > 1, "Toque na sala que deseja manter.", "Sala " & First(colSel).Codigo & " selecionada")'
                           Font: =nfFonte
                           PaddingTop: =0
                           PaddingBottom: =0
@@ -1048,7 +1050,7 @@ Screens:
                       RadiusTopRight: =20
                       RadiusBottomLeft: =20
                       RadiusBottomRight: =20
-                      Height: =40 - 14 + (22) + 14 + (If(nfCelular, 74 * 2 + 12, 74)) + 14 + (If(nfCelular, 52, 36)) + 14
+                      Height: '=40 - 14 + (22) + 14 + (74) + 14 + (If(nfCelular, 52, 36)) + 14'
                       Width: =nfLargForm
                       FillPortions: =0
                       LayoutMinWidth: =0
@@ -1058,7 +1060,7 @@ Screens:
                     - lblSecHoraSrv:
                         Control: Label@2.5.1
                         Properties:
-                          Text: ="3. Horário"
+                          Text: '=If(locHorasOk, "3. Horário do serviço  ✓", "3. Horário do serviço")'
                           Font: =nfFonte
                           PaddingTop: =0
                           PaddingBottom: =0
@@ -1079,7 +1081,7 @@ Screens:
                         Control: GroupContainer@1.5.0
                         Variant: AutoLayout
                         Properties:
-                          LayoutDirection: =If(nfCelular, LayoutDirection.Vertical, LayoutDirection.Horizontal)
+                          LayoutDirection: '=LayoutDirection.Horizontal'
                           DropShadow: =DropShadow.None
                           Fill: =RGBA(0, 0, 0, 0)
                           BorderThickness: =0
@@ -1088,7 +1090,7 @@ Screens:
                           PaddingBottom: =0
                           PaddingLeft: =0
                           PaddingRight: =0
-                          Height: =If(nfCelular, 74 * 2 + 12, 74)
+                          Height: '=74'
                           FillPortions: =0
                           LayoutMinWidth: =0
                           LayoutMinHeight: =0
@@ -1108,7 +1110,7 @@ Screens:
                               PaddingLeft: =0
                               PaddingRight: =0
                               Height: =74
-                              FillPortions: =0
+                              FillPortions: '=1'
                               LayoutMinWidth: =0
                               LayoutMinHeight: =0
                               AlignInContainer: =AlignInContainer.Stretch
@@ -1116,7 +1118,7 @@ Screens:
                             - lblHoraIniSrv:
                                 Control: Label@2.5.1
                                 Properties:
-                                  Text: '="Início (só números, ex.: 2320)"'
+                                  Text: '="Início"'
                                   Font: =nfFonte
                                   PaddingTop: =0
                                   PaddingBottom: =0
@@ -1136,13 +1138,14 @@ Screens:
                             - txtHoraIniSrv:
                                 Control: Classic/TextInput@2.3.2
                                 Properties:
-                                  HintText: '="Ex.: 2320"'
+                                  VirtualKeyboardMode: '=VirtualKeyboardMode.Numeric'
+                                  HintText: '="Ex. 2230"'
                                   Default: =locHoraIni
                                   Font: =nfFonte
-                                  Size: =12
-                                  Color: =nfTexto
+                                  Size: '=15'
+                                  Color: '=If(!IsBlank(Trim(Self.Text)) && !IsMatch(Trim(Self.Text), "^([01]?[0-9]|2[0-3]):?[0-5][0-9]$"), nfVermelhoTexto, nfTexto)'
                                   Height: =48
-                                  Fill: =nfCampo
+                                  Fill: '=If(!IsBlank(Trim(Self.Text)) && !IsMatch(Trim(Self.Text), "^([01]?[0-9]|2[0-3]):?[0-5][0-9]$"), nfVermelhoFundo, nfCampo)'
                                   HoverFill: =nfCampoHover
                                   BorderThickness: =0
                                   BorderColor: =RGBA(0, 0, 0, 0)
@@ -1158,10 +1161,10 @@ Screens:
                                   RadiusTopRight: =12
                                   RadiusBottomLeft: =12
                                   RadiusBottomRight: =12
-                                  AccessibleLabel: '="Início (só números, ex.: 2320)"'
-                                  Format: =TextFormat.Number
+                                  AccessibleLabel: '="Início do serviço. Digite 2230 para 22:30."'
+                                  Format: '=TextFormat.Text'
                                   OnChange: |-
-                                    =UpdateContext({locConfirmar: false}); UpdateContext({locHorasOk: IsMatch(Trim(txtHoraIniSrv.Text), "^([01]?[0-9]|2[0-3]):?[0-5][0-9]$") && IsMatch(Trim(txtHoraFimSrv.Text), "^([01]?[0-9]|2[0-3]):?[0-5][0-9]$")});
+                                    =With({entrada: Trim(Self.Text)}, UpdateContext({locHoraIni: If(IsMatch(Trim(entrada), "^([01]?[0-9]|2[0-3]):?[0-5][0-9]$"), With({digitos: Substitute(entrada, ":", "")}, Left(Right("0" & digitos, 4), 2) & ":" & Right(digitos, 2)), entrada), locConfirmar: false, locErros: "", locAvisos: ""})); Reset(txtHoraIniSrv); UpdateContext({locHorasOk: IsMatch(Trim(txtHoraIniSrv.Text), "^([01]?[0-9]|2[0-3]):?[0-5][0-9]$") && IsMatch(Trim(txtHoraFimSrv.Text), "^([01]?[0-9]|2[0-3]):?[0-5][0-9]$")});
                                     If(locHorasOk, UpdateContext({locIni: DateAdd(DateTime(Year(locData), Month(locData), Day(locData), Value(Left(Substitute(Trim(txtHoraIniSrv.Text), ":", ""), Len(Substitute(Trim(txtHoraIniSrv.Text), ":", "")) - 2)), Value(Right(Substitute(Trim(txtHoraIniSrv.Text), ":", ""), 2)), 0), If(Value(Left(Substitute(Trim(txtHoraIniSrv.Text), ":", ""), Len(Substitute(Trim(txtHoraIniSrv.Text), ":", "")) - 2)) >= Coalesce(varHoraIniDia, 22), -1, 0), TimeUnit.Days)}); UpdateContext({locFim: With({wF: DateAdd(DateTime(Year(locData), Month(locData), Day(locData), Value(Left(Substitute(Trim(txtHoraFimSrv.Text), ":", ""), Len(Substitute(Trim(txtHoraFimSrv.Text), ":", "")) - 2)), Value(Right(Substitute(Trim(txtHoraFimSrv.Text), ":", ""), 2)), 0), If(Value(Left(Substitute(Trim(txtHoraFimSrv.Text), ":", ""), Len(Substitute(Trim(txtHoraFimSrv.Text), ":", "")) - 2)) >= Coalesce(varHoraIniDia, 22), -1, 0), TimeUnit.Days)}, If(wF <= locIni, DateAdd(wF, 1, TimeUnit.Days), wF))}))
                                   FillPortions: =0
                                   LayoutMinWidth: =0
@@ -1181,7 +1184,7 @@ Screens:
                               PaddingLeft: =0
                               PaddingRight: =0
                               Height: =74
-                              FillPortions: =0
+                              FillPortions: '=1'
                               LayoutMinWidth: =0
                               LayoutMinHeight: =0
                               AlignInContainer: =AlignInContainer.Stretch
@@ -1189,7 +1192,7 @@ Screens:
                             - lblHoraFimSrv:
                                 Control: Label@2.5.1
                                 Properties:
-                                  Text: '="Fim (só números, ex.: 0140)"'
+                                  Text: '="Fim"'
                                   Font: =nfFonte
                                   PaddingTop: =0
                                   PaddingBottom: =0
@@ -1209,13 +1212,14 @@ Screens:
                             - txtHoraFimSrv:
                                 Control: Classic/TextInput@2.3.2
                                 Properties:
-                                  HintText: '="Ex.: 2320"'
+                                  VirtualKeyboardMode: '=VirtualKeyboardMode.Numeric'
+                                  HintText: '="Ex. 0140"'
                                   Default: =locHoraFim
                                   Font: =nfFonte
-                                  Size: =12
-                                  Color: =nfTexto
+                                  Size: '=15'
+                                  Color: '=If(!IsBlank(Trim(Self.Text)) && !IsMatch(Trim(Self.Text), "^([01]?[0-9]|2[0-3]):?[0-5][0-9]$"), nfVermelhoTexto, nfTexto)'
                                   Height: =48
-                                  Fill: =nfCampo
+                                  Fill: '=If(!IsBlank(Trim(Self.Text)) && !IsMatch(Trim(Self.Text), "^([01]?[0-9]|2[0-3]):?[0-5][0-9]$"), nfVermelhoFundo, nfCampo)'
                                   HoverFill: =nfCampoHover
                                   BorderThickness: =0
                                   BorderColor: =RGBA(0, 0, 0, 0)
@@ -1231,10 +1235,10 @@ Screens:
                                   RadiusTopRight: =12
                                   RadiusBottomLeft: =12
                                   RadiusBottomRight: =12
-                                  AccessibleLabel: '="Fim (só números, ex.: 0140)"'
-                                  Format: =TextFormat.Number
+                                  AccessibleLabel: '="Fim do serviço. Digite 0140 para 01:40."'
+                                  Format: '=TextFormat.Text'
                                   OnChange: |-
-                                    =UpdateContext({locConfirmar: false}); UpdateContext({locHorasOk: IsMatch(Trim(txtHoraIniSrv.Text), "^([01]?[0-9]|2[0-3]):?[0-5][0-9]$") && IsMatch(Trim(txtHoraFimSrv.Text), "^([01]?[0-9]|2[0-3]):?[0-5][0-9]$")});
+                                    =With({entrada: Trim(Self.Text)}, UpdateContext({locHoraFim: If(IsMatch(Trim(entrada), "^([01]?[0-9]|2[0-3]):?[0-5][0-9]$"), With({digitos: Substitute(entrada, ":", "")}, Left(Right("0" & digitos, 4), 2) & ":" & Right(digitos, 2)), entrada), locConfirmar: false, locErros: "", locAvisos: ""})); Reset(txtHoraFimSrv); UpdateContext({locHorasOk: IsMatch(Trim(txtHoraIniSrv.Text), "^([01]?[0-9]|2[0-3]):?[0-5][0-9]$") && IsMatch(Trim(txtHoraFimSrv.Text), "^([01]?[0-9]|2[0-3]):?[0-5][0-9]$")});
                                     If(locHorasOk, UpdateContext({locIni: DateAdd(DateTime(Year(locData), Month(locData), Day(locData), Value(Left(Substitute(Trim(txtHoraIniSrv.Text), ":", ""), Len(Substitute(Trim(txtHoraIniSrv.Text), ":", "")) - 2)), Value(Right(Substitute(Trim(txtHoraIniSrv.Text), ":", ""), 2)), 0), If(Value(Left(Substitute(Trim(txtHoraIniSrv.Text), ":", ""), Len(Substitute(Trim(txtHoraIniSrv.Text), ":", "")) - 2)) >= Coalesce(varHoraIniDia, 22), -1, 0), TimeUnit.Days)}); UpdateContext({locFim: With({wF: DateAdd(DateTime(Year(locData), Month(locData), Day(locData), Value(Left(Substitute(Trim(txtHoraFimSrv.Text), ":", ""), Len(Substitute(Trim(txtHoraFimSrv.Text), ":", "")) - 2)), Value(Right(Substitute(Trim(txtHoraFimSrv.Text), ":", ""), 2)), 0), If(Value(Left(Substitute(Trim(txtHoraFimSrv.Text), ":", ""), Len(Substitute(Trim(txtHoraFimSrv.Text), ":", "")) - 2)) >= Coalesce(varHoraIniDia, 22), -1, 0), TimeUnit.Days)}, If(wF <= locIni, DateAdd(wF, 1, TimeUnit.Days), wF))}))
                                   FillPortions: =0
                                   LayoutMinWidth: =0
@@ -1243,7 +1247,7 @@ Screens:
                     - lblInfoHorasSrv:
                         Control: Label@2.5.1
                         Properties:
-                          Text: '=If(locHorasOk, "Turno " & If(Hour(locIni) >= 22 || Hour(locIni) < 6, "22x06", Hour(locIni) < 14, "06x14", "14x22") & "  ·  " & With({wMin: DateDiff(locIni, locFim, TimeUnit.Minutes)}, RoundDown(wMin / 60, 0) & "h" & Text(Mod(wMin, 60), "00")) & " de relógio  ·  de " & Text(locIni, "dd/mm hh:mm") & " a " & Text(locFim, "dd/mm hh:mm"), "Digite só os números: 2320 = 23:20, 620 = 06:20. Antes das " & Coalesce(varHoraIniDia, 22) & "h conta no próprio dia; a partir das " & Coalesce(varHoraIniDia, 22) & "h, na véspera do dia operacional.")'
+                          Text: '=If((!IsBlank(Trim(txtHoraIniSrv.Text)) && !IsMatch(Trim(txtHoraIniSrv.Text), "^([01]?[0-9]|2[0-3]):?[0-5][0-9]$")), "Confira o início. Use de 00:00 a 23:59.", (!IsBlank(Trim(txtHoraFimSrv.Text)) && !IsMatch(Trim(txtHoraFimSrv.Text), "^([01]?[0-9]|2[0-3]):?[0-5][0-9]$")), "Confira o fim. Use de 00:00 a 23:59.", locHorasOk && IsMatch(Trim(txtHoraIniSrv.Text), "^([01]?[0-9]|2[0-3]):?[0-5][0-9]$") && IsMatch(Trim(txtHoraFimSrv.Text), "^([01]?[0-9]|2[0-3]):?[0-5][0-9]$"), With({mins: DateDiff(locIni, locFim, TimeUnit.Minutes)}, Text(locIni, "dd/mm hh:mm") & " → " & Text(locFim, "dd/mm hh:mm") & Char(10) & "Duração " & RoundDown(mins / 60, 0) & "h" & Text(Mod(mins, 60), "00") & "  ·  Turno " & If(Hour(locIni) >= 22 || Hour(locIni) < 6, "22x06", Hour(locIni) < 14, "06x14", "14x22")), "Digite 2230 para 22:30 ou 620 para 06:20.")'
                           Font: =nfFonte
                           PaddingTop: =0
                           PaddingBottom: =0
@@ -1252,8 +1256,8 @@ Screens:
                           VerticalAlign: =VerticalAlign.Middle
                           TabIndex: =-1
                           Wrap: =true
-                          Size: =9.75
-                          Color: =If(locHorasOk, nfAzul, nfTextoSec)
+                          Size: '=10.5'
+                          Color: '=If((!IsBlank(Trim(txtHoraIniSrv.Text)) && !IsMatch(Trim(txtHoraIniSrv.Text), "^([01]?[0-9]|2[0-3]):?[0-5][0-9]$")) || (!IsBlank(Trim(txtHoraFimSrv.Text)) && !IsMatch(Trim(txtHoraFimSrv.Text), "^([01]?[0-9]|2[0-3]):?[0-5][0-9]$")), nfVermelhoTexto, nfMarinho)'
                           Height: =If(nfCelular, 52, 36)
                           FillPortions: =0
                           LayoutMinWidth: =0
@@ -1276,7 +1280,7 @@ Screens:
                       RadiusTopRight: =20
                       RadiusBottomLeft: =20
                       RadiusBottomRight: =20
-                      Height: '=40 - 14 + (22) + 14 + (74) + 14 + (If(nfCelular, 52, 36)) + 14 + (20) + 14 + (58) + 14 + If(locAval = "Regular" || locAval = "Ruim", (106) + 14, 0) + (20) + 14 + (40) + 14 + If(locFalta, (74) + 14, 0) + (20) + 14 + (40) + 14 + If(CountRows(colSel) = 1 && !IsEmpty(FirstN(Sort(ForAll(GroupBy(ForAll(Filter(colRespBase, !IsBlank(ResponsavelSalaMatricula)), {Mat: ResponsavelSalaMatricula, Nm: ResponsavelSalaNome, Ini: Inicio}), Mat, Itens), {Mat: Mat, Nome: Proper(First(Itens).Nm), Ult: Max(Itens, Ini)}), Ult, SortOrder.Descending), 6)), (20) + 14, 0) + If(CountRows(colSel) = 1 && !IsEmpty(FirstN(Sort(ForAll(GroupBy(ForAll(Filter(colRespBase, !IsBlank(ResponsavelSalaMatricula)), {Mat: ResponsavelSalaMatricula, Nm: ResponsavelSalaNome, Ini: Inicio}), Mat, Itens), {Mat: Mat, Nome: Proper(First(Itens).Nm), Ult: Max(Itens, Ini)}), Ult, SortOrder.Descending), 6)), (RoundUp(CountRows(FirstN(Sort(ForAll(GroupBy(ForAll(Filter(colRespBase, !IsBlank(ResponsavelSalaMatricula)), {Mat: ResponsavelSalaMatricula, Nm: ResponsavelSalaNome, Ini: Inicio}), Mat, Itens), {Mat: Mat, Nome: Proper(First(Itens).Nm), Ult: Max(Itens, Ini)}), Ult, SortOrder.Descending), 6)) / If(nfCelular, 1, 3), 0) * 48) + 14, 0) + If(!IsBlank(locRespNome), (40) + 14, 0) + (20 + 6 + 48 + If(Len(Trim(txtRespBuscaSrv.Text)) >= 3, 6 + If(IsEmpty(galRespSugSrv.AllItems), 20, CountRows(galRespSugSrv.AllItems) * 56), 0)) + 14 + (106) + 14'
+                      Height: '=40 - 14 + (22) + 14 + (74) + 14 + (If(nfCelular, 52, 36)) + 14 + (20) + 14 + (58) + 14 + If(locAval = "Regular" || locAval = "Ruim", (106) + 14, 0) + (20) + 14 + (48) + 14 + If(locFalta, (74) + 14, 0) + (20) + 14 + (48) + 14 + If(CountRows(colSel) = 1 && !IsEmpty(FirstN(Sort(ForAll(GroupBy(ForAll(Filter(colRespBase, !IsBlank(ResponsavelSalaMatricula)), {Mat: ResponsavelSalaMatricula, Nm: ResponsavelSalaNome, Ini: Inicio}), Mat, Itens), {Mat: Mat, Nome: Proper(First(Itens).Nm), Ult: Max(Itens, Ini)}), Ult, SortOrder.Descending), 6)), (20) + 14, 0) + If(CountRows(colSel) = 1 && !IsEmpty(FirstN(Sort(ForAll(GroupBy(ForAll(Filter(colRespBase, !IsBlank(ResponsavelSalaMatricula)), {Mat: ResponsavelSalaMatricula, Nm: ResponsavelSalaNome, Ini: Inicio}), Mat, Itens), {Mat: Mat, Nome: Proper(First(Itens).Nm), Ult: Max(Itens, Ini)}), Ult, SortOrder.Descending), 6)), (RoundUp(CountRows(FirstN(Sort(ForAll(GroupBy(ForAll(Filter(colRespBase, !IsBlank(ResponsavelSalaMatricula)), {Mat: ResponsavelSalaMatricula, Nm: ResponsavelSalaNome, Ini: Inicio}), Mat, Itens), {Mat: Mat, Nome: Proper(First(Itens).Nm), Ult: Max(Itens, Ini)}), Ult, SortOrder.Descending), 6)) / If(nfCelular, 1, 3), 0) * 48) + 14, 0) + If(!IsBlank(locRespNome), (40) + 14, 0) + (20 + 6 + 48 + If(Len(Trim(txtRespBuscaSrv.Text)) >= 3, 6 + If(IsEmpty(galRespSugSrv.AllItems), 20, CountRows(galRespSugSrv.AllItems) * 56), 0)) + 14 + (106) + 14'
                       Width: =nfLargForm
                       FillPortions: =0
                       LayoutMinWidth: =0
@@ -1467,7 +1471,7 @@ Screens:
                     - lblInfoHorSrv:
                         Control: Label@2.5.1
                         Properties:
-                          Text: '=If(IsBlank(locUltimo), If(IsBlank(locMaq), "Escolha a máquina pra sugerir o horímetro inicial.", "Sem lançamento anterior dessa máquina."), "Último lançamento da " & locMaq & ": " & Text(locUltimo.HorimetroFinal, "#,##0.0", "pt-BR") & " em " & Text(locUltimo.Fim, "dd/mm hh:mm")) & If(!IsBlank(IfError(Value(Substitute(Trim(txtHorIniSrv.Text), ",", "."), "en-US"), Blank())) && !IsBlank(IfError(Value(Substitute(Trim(txtHorFimSrv.Text), ",", "."), "en-US"), Blank())) && IfError(Value(Substitute(Trim(txtHorFimSrv.Text), ",", "."), "en-US"), Blank()) > IfError(Value(Substitute(Trim(txtHorIniSrv.Text), ",", "."), "en-US"), Blank()), "  ·  Horímetro: " & Text(IfError(Value(Substitute(Trim(txtHorFimSrv.Text), ",", "."), "en-US"), Blank()) - IfError(Value(Substitute(Trim(txtHorIniSrv.Text), ",", "."), "en-US"), Blank()), "#,##0.0", "pt-BR") & " h" & If(locHorasOk, "  ·  Relógio: " & With({wMin: DateDiff(locIni, locFim, TimeUnit.Minutes)}, RoundDown(wMin / 60, 0) & "h" & Text(Mod(wMin, 60), "00")), ""), "")'
+                          Text: '=If(!IsBlank(txtHorFimSrv.Text) && !IsBlank(txtHorIniSrv.Text) && IfError(Value(txtHorFimSrv.Text) <= Value(txtHorIniSrv.Text), false), "O valor final precisa ser maior que o inicial.", If(IsBlank(locUltimo), If(IsBlank(locMaq), "Escolha a máquina pra sugerir o horímetro inicial.", "Sem lançamento anterior dessa máquina."), "Último lançamento da " & locMaq & ": " & Text(locUltimo.HorimetroFinal, "#,##0.0", "pt-BR") & " em " & Text(locUltimo.Fim, "dd/mm hh:mm")) & If(!IsBlank(IfError(Value(Substitute(Trim(txtHorIniSrv.Text), ",", "."), "en-US"), Blank())) && !IsBlank(IfError(Value(Substitute(Trim(txtHorFimSrv.Text), ",", "."), "en-US"), Blank())) && IfError(Value(Substitute(Trim(txtHorFimSrv.Text), ",", "."), "en-US"), Blank()) > IfError(Value(Substitute(Trim(txtHorIniSrv.Text), ",", "."), "en-US"), Blank()), "  ·  Horímetro: " & Text(IfError(Value(Substitute(Trim(txtHorFimSrv.Text), ",", "."), "en-US"), Blank()) - IfError(Value(Substitute(Trim(txtHorIniSrv.Text), ",", "."), "en-US"), Blank()), "#,##0.0", "pt-BR") & " h" & If(locHorasOk, "  ·  Relógio: " & With({wMin: DateDiff(locIni, locFim, TimeUnit.Minutes)}, RoundDown(wMin / 60, 0) & "h" & Text(Mod(wMin, 60), "00")), ""), ""))'
                           Font: =nfFonte
                           PaddingTop: =0
                           PaddingBottom: =0
@@ -1486,7 +1490,7 @@ Screens:
                     - lblAvalRotSrv:
                         Control: Label@2.5.1
                         Properties:
-                          Text: ="Avaliação"
+                          Text: '="Como ficou a limpeza?"'
                           Font: =nfFonte
                           PaddingTop: =0
                           PaddingBottom: =0
@@ -1571,6 +1575,7 @@ Screens:
                         - btnAvalSrv:
                             Control: Classic/Button@2.2.0
                             Properties:
+                              TabIndex: '=0'
                               Text: =""
                               X: =0
                               Y: =0
@@ -1586,7 +1591,7 @@ Screens:
                               HoverBorderColor: =RGBA(0, 0, 0, 0)
                               PressedBorderColor: =RGBA(0, 0, 0, 0)
                               FocusedBorderThickness: =2
-                              FocusedBorderColor: =nfCiano
+                              FocusedBorderColor: '=nfAzul'
                               AutoDisableOnSelect: =false
                               RadiusTopLeft: =14
                               RadiusTopRight: =14
@@ -1669,7 +1674,7 @@ Screens:
                     - lblFaltaRotSrv:
                         Control: Label@2.5.1
                         Properties:
-                          Text: ="Houve falta de caixa?"
+                          Text: '=If(locFalta && ((!IsBlank(txtFaltaIniSrv.Text) && !IsMatch(Trim(txtFaltaIniSrv.Text), "^([01]?[0-9]|2[0-3]):?[0-5][0-9]$")) || (!IsBlank(txtFaltaFimSrv.Text) && !IsMatch(Trim(txtFaltaFimSrv.Text), "^([01]?[0-9]|2[0-3]):?[0-5][0-9]$"))), "Falta de caixa • confira os horários", "Houve falta de caixa?")'
                           Font: =nfFonte
                           PaddingTop: =0
                           PaddingBottom: =0
@@ -1696,8 +1701,8 @@ Screens:
                           BorderThickness: =0
                           Fill: =RGBA(0, 0, 0, 0)
                           TabIndex: =0
-                          TemplateSize: =104
-                          Height: =40
+                          TemplateSize: '=Min(200, RoundDown(Self.Width / 2, 0))'
+                          Height: '=48'
                           AccessibleLabel: ="Falta de caixa"
                           FillPortions: =0
                           LayoutMinWidth: =0
@@ -1718,7 +1723,7 @@ Screens:
                               X: =0
                               Y: =0
                               Width: =Parent.TemplateWidth - 8
-                              Height: =40
+                              Height: '=48'
                             Children: []
                         - galFaltaSrvTxt:
                             Control: Label@2.5.1
@@ -1737,17 +1742,18 @@ Screens:
                               X: =0
                               Y: =0
                               Width: =Parent.TemplateWidth - 8
-                              Height: =40
+                              Height: '=48'
                               Align: =Align.Center
                               FontWeight: =If(locFalta = ThisItem.v, FontWeight.Semibold, FontWeight.Normal)
                         - galFaltaSrvBtn:
                             Control: Classic/Button@2.2.0
                             Properties:
+                              TabIndex: '=0'
                               Text: =""
                               X: =0
                               Y: =0
                               Width: =Parent.TemplateWidth - 8
-                              Height: =40
+                              Height: '=48'
                               OnSelect: '=UpdateContext({locFalta: ThisItem.v, locConfirmar: false})'
                               Fill: =RGBA(0, 0, 0, 0)
                               HoverFill: =RGBA(17, 22, 61, 0.04)
@@ -1758,7 +1764,7 @@ Screens:
                               HoverBorderColor: =RGBA(0, 0, 0, 0)
                               PressedBorderColor: =RGBA(0, 0, 0, 0)
                               FocusedBorderThickness: =2
-                              FocusedBorderColor: =nfCiano
+                              FocusedBorderColor: '=nfAzul'
                               AutoDisableOnSelect: =false
                               RadiusTopLeft: =20
                               RadiusTopRight: =20
@@ -1806,7 +1812,7 @@ Screens:
                             - lblFaltaIniSrv:
                                 Control: Label@2.5.1
                                 Properties:
-                                  Text: '="Falta de caixa: das"'
+                                  Text: '="Faltou às"'
                                   Font: =nfFonte
                                   PaddingTop: =0
                                   PaddingBottom: =0
@@ -1826,13 +1832,15 @@ Screens:
                             - txtFaltaIniSrv:
                                 Control: Classic/TextInput@2.3.2
                                 Properties:
-                                  HintText: '="Ex.: 0110"'
+                                  VirtualKeyboardMode: '=VirtualKeyboardMode.Numeric'
+                                  OnChange: '=With({entrada: Trim(Self.Text)}, UpdateContext({locFaltaI: If(IsMatch(Trim(entrada), "^([01]?[0-9]|2[0-3]):?[0-5][0-9]$"), With({digitos: Substitute(entrada, ":", "")}, Left(Right("0" & digitos, 4), 2) & ":" & Right(digitos, 2)), entrada), locConfirmar: false, locErros: "", locAvisos: ""})); Reset(txtFaltaIniSrv); If(!IsBlank(Self.Text) && !IsMatch(Trim(Self.Text), "^([01]?[0-9]|2[0-3]):?[0-5][0-9]$"), Notify("Início da falta de caixa inválido. Use de 00:00 a 23:59.", NotificationType.Error, 3500))'
+                                  HintText: '="Ex. 0110"'
                                   Default: =locFaltaI
                                   Font: =nfFonte
-                                  Size: =12
-                                  Color: =nfTexto
+                                  Size: '=15'
+                                  Color: '=If(!IsBlank(Trim(Self.Text)) && !IsMatch(Trim(Self.Text), "^([01]?[0-9]|2[0-3]):?[0-5][0-9]$"), nfVermelhoTexto, nfTexto)'
                                   Height: =48
-                                  Fill: =nfCampo
+                                  Fill: '=If(!IsBlank(Trim(Self.Text)) && !IsMatch(Trim(Self.Text), "^([01]?[0-9]|2[0-3]):?[0-5][0-9]$"), nfVermelhoFundo, nfCampo)'
                                   HoverFill: =nfCampoHover
                                   BorderThickness: =0
                                   BorderColor: =RGBA(0, 0, 0, 0)
@@ -1848,8 +1856,8 @@ Screens:
                                   RadiusTopRight: =12
                                   RadiusBottomLeft: =12
                                   RadiusBottomRight: =12
-                                  AccessibleLabel: ="Falta de caixa das"
-                                  Format: =TextFormat.Number
+                                  AccessibleLabel: '="Início da falta de caixa. Digite 0110 para 01:10."'
+                                  Format: '=TextFormat.Text'
                                   FillPortions: =0
                                   LayoutMinWidth: =0
                                   LayoutMinHeight: =0
@@ -1876,7 +1884,7 @@ Screens:
                             - lblFaltaFimSrv:
                                 Control: Label@2.5.1
                                 Properties:
-                                  Text: ="até"
+                                  Text: '="Voltou às"'
                                   Font: =nfFonte
                                   PaddingTop: =0
                                   PaddingBottom: =0
@@ -1896,13 +1904,15 @@ Screens:
                             - txtFaltaFimSrv:
                                 Control: Classic/TextInput@2.3.2
                                 Properties:
-                                  HintText: '="Ex.: 0140"'
+                                  VirtualKeyboardMode: '=VirtualKeyboardMode.Numeric'
+                                  OnChange: '=With({entrada: Trim(Self.Text)}, UpdateContext({locFaltaF: If(IsMatch(Trim(entrada), "^([01]?[0-9]|2[0-3]):?[0-5][0-9]$"), With({digitos: Substitute(entrada, ":", "")}, Left(Right("0" & digitos, 4), 2) & ":" & Right(digitos, 2)), entrada), locConfirmar: false, locErros: "", locAvisos: ""})); Reset(txtFaltaFimSrv); If(!IsBlank(Self.Text) && !IsMatch(Trim(Self.Text), "^([01]?[0-9]|2[0-3]):?[0-5][0-9]$"), Notify("Fim da falta de caixa inválido. Use de 00:00 a 23:59.", NotificationType.Error, 3500))'
+                                  HintText: '="Ex. 0130"'
                                   Default: =locFaltaF
                                   Font: =nfFonte
-                                  Size: =12
-                                  Color: =nfTexto
+                                  Size: '=15'
+                                  Color: '=If(!IsBlank(Trim(Self.Text)) && !IsMatch(Trim(Self.Text), "^([01]?[0-9]|2[0-3]):?[0-5][0-9]$"), nfVermelhoTexto, nfTexto)'
                                   Height: =48
-                                  Fill: =nfCampo
+                                  Fill: '=If(!IsBlank(Trim(Self.Text)) && !IsMatch(Trim(Self.Text), "^([01]?[0-9]|2[0-3]):?[0-5][0-9]$"), nfVermelhoFundo, nfCampo)'
                                   HoverFill: =nfCampoHover
                                   BorderThickness: =0
                                   BorderColor: =RGBA(0, 0, 0, 0)
@@ -1918,8 +1928,8 @@ Screens:
                                   RadiusTopRight: =12
                                   RadiusBottomLeft: =12
                                   RadiusBottomRight: =12
-                                  AccessibleLabel: ="Falta de caixa até"
-                                  Format: =TextFormat.Number
+                                  AccessibleLabel: '="Fim da falta de caixa. Digite 0130 para 01:30."'
+                                  Format: '=TextFormat.Text'
                                   FillPortions: =0
                                   LayoutMinWidth: =0
                                   LayoutMinHeight: =0
@@ -1927,7 +1937,7 @@ Screens:
                     - lblBascRotSrv:
                         Control: Label@2.5.1
                         Properties:
-                          Text: ="Varredeira basculada? (opcional, toque de novo pra desmarcar)"
+                          Text: '="Basculamento (opcional)"'
                           Font: =nfFonte
                           PaddingTop: =0
                           PaddingBottom: =0
@@ -1954,8 +1964,8 @@ Screens:
                           BorderThickness: =0
                           Fill: =RGBA(0, 0, 0, 0)
                           TabIndex: =0
-                          TemplateSize: =158
-                          Height: =40
+                          TemplateSize: '=Min(200, RoundDown(Self.Width / 2, 0))'
+                          Height: '=48'
                           AccessibleLabel: ="Varredeira basculada"
                           FillPortions: =0
                           LayoutMinWidth: =0
@@ -1976,7 +1986,7 @@ Screens:
                               X: =0
                               Y: =0
                               Width: =Parent.TemplateWidth - 8
-                              Height: =40
+                              Height: '=48'
                             Children: []
                         - galBascSrvTxt:
                             Control: Label@2.5.1
@@ -1995,17 +2005,18 @@ Screens:
                               X: =0
                               Y: =0
                               Width: =Parent.TemplateWidth - 8
-                              Height: =40
+                              Height: '=48'
                               Align: =Align.Center
                               FontWeight: =If(locBasc = ThisItem.v, FontWeight.Semibold, FontWeight.Normal)
                         - galBascSrvBtn:
                             Control: Classic/Button@2.2.0
                             Properties:
+                              TabIndex: '=0'
                               Text: =""
                               X: =0
                               Y: =0
                               Width: =Parent.TemplateWidth - 8
-                              Height: =40
+                              Height: '=48'
                               OnSelect: '=If(ThisItem.v = "Descarte", UpdateContext({locPopTicket: true}); Reset(txtTicketSrv), UpdateContext({locBasc: If(locBasc = ThisItem.v, "", ThisItem.v), locTicket: "", locConfirmar: false}))'
                               Fill: =RGBA(0, 0, 0, 0)
                               HoverFill: =RGBA(17, 22, 61, 0.04)
@@ -2016,7 +2027,7 @@ Screens:
                               HoverBorderColor: =RGBA(0, 0, 0, 0)
                               PressedBorderColor: =RGBA(0, 0, 0, 0)
                               FocusedBorderThickness: =2
-                              FocusedBorderColor: =nfCiano
+                              FocusedBorderColor: '=nfAzul'
                               AutoDisableOnSelect: =false
                               RadiusTopLeft: =20
                               RadiusTopRight: =20
@@ -2025,7 +2036,7 @@ Screens:
                     - lblRespRecRotSrv:
                         Control: Label@2.5.1
                         Properties:
-                          Text: ="Responsáveis que já atenderam a sala " & First(colSel).Codigo & " (toque pra escolher)"
+                          Text: '="Responsáveis recentes da sala " & First(colSel).Codigo'
                           Font: =nfFonte
                           PaddingTop: =0
                           PaddingBottom: =0
@@ -3014,14 +3025,14 @@ Screens:
                         );
                         UpdateContext({locErros: Concat(Filter(Table(
                             {t: "Escolha a máquina.", e: IsBlank(locMaq)},
-                            {t: "Informe início e fim só com números (ex.: 2320 e 0140).", e: !locHorasOk},
+                            {t: "Confira início e fim. Exemplo: 2230 e 0140.", e: !locHorasOk},
                             {t: "O dia operacional não pode ser no futuro.", e: locData > nfDiaOp},
                             {t: "Selecione a sala atendida.", e: IsEmpty(colSel)},
                             {t: "Escolha só uma sala por lançamento.", e: CountRows(colSel) > 1},
                             {t: "Informe os dois horímetros.", e: IsBlank(locHI) || IsBlank(locHF)},
                             {t: "O horímetro final tem que ser maior que o inicial.", e: !IsBlank(locHI) && !IsBlank(locHF) && locHF <= locHI},
                             {t: "Escolha a avaliação.", e: IsBlank(locAval)},
-                            {t: "Informe o horário da falta de caixa (das e até, ex.: 0110).", e: locFalta && !(IsMatch(Trim(txtFaltaIniSrv.Text), "^([01]?[0-9]|2[0-3]):?[0-5][0-9]$") && IsMatch(Trim(txtFaltaFimSrv.Text), "^([01]?[0-9]|2[0-3]):?[0-5][0-9]$"))},
+                            {t: "Confira os horários da falta de caixa. Exemplo: 0110 e 0130.", e: locFalta && !(IsMatch(Trim(txtFaltaIniSrv.Text), "^([01]?[0-9]|2[0-3]):?[0-5][0-9]$") && IsMatch(Trim(txtFaltaFimSrv.Text), "^([01]?[0-9]|2[0-3]):?[0-5][0-9]$"))},
                             {t: "Já existe serviço da máquina " & locMaq & " nesse horário (" & Concat(colSobrep, Text(Inicio, "dd/mm hh:mm") & "–" & Text(Fim, "hh:mm"), ", ") & ").", e: locHorasOk && !IsEmpty(colSobrep)},
                             {t: "Horímetro inicial (" & Text(locHI, "#,##0.0", "pt-BR") & ") menor que o final do serviço anterior da máquina (" & Text(locAnt.HorimetroFinal, "#,##0.0", "pt-BR") & " em " & Text(locAnt.Fim, "dd/mm hh:mm") & ").", e: !IsBlank(locAnt) && !IsBlank(locHI) && locHI < locAnt.HorimetroFinal},
                             {t: "Horímetro final (" & Text(locHF, "#,##0.0", "pt-BR") & ") maior que o inicial do serviço seguinte da máquina (" & Text(locPos.HorimetroInicial, "#,##0.0", "pt-BR") & " em " & Text(locPos.Inicio, "dd/mm hh:mm") & ").", e: !IsBlank(locPos) && !IsBlank(locHF) && locHF > locPos.HorimetroInicial},
@@ -3030,13 +3041,14 @@ Screens:
                             {t: "Escreva o motivo da alteração.", e: varModo = "EDITAR" && IsBlank(Trim(txtMotivoEdSrv.Text))}
                         ), e), "• " & t, Char(10))});
                         UpdateContext({locAvisos: Concat(Filter(Table(
+                            {t: "Início e fim iguais indicam 24 horas de serviço. Confira os horários.", e: locHorasOk && DateDiff(locIni, locFim, TimeUnit.Minutes) = 1440},
                             {t: "Há " & Text(locHI - locAnt.HorimetroFinal, "#,##0.0", "pt-BR") & " h de horímetro sem lançamento desde o serviço anterior da máquina (" & Text(locAnt.Fim, "dd/mm hh:mm") & ").", e: !IsBlank(locAnt) && !IsBlank(locHI) && locHI > locAnt.HorimetroFinal},
                             {t: "A falta de caixa (" & Text(locFaltaIni, "hh:mm") & " a " & Text(locFaltaFim, "hh:mm") & ") está fora do horário do serviço.", e: locFalta && !IsBlank(locFaltaIni) && locHorasOk && (locFaltaIni < locIni || locFaltaFim > locFim)},
                             {t: "Diferença entre horímetro e relógio passa do limite de " & varLimDif & " h.", e: !IsBlank(varLimDif) && locHorasOk && !IsBlank(locHI) && !IsBlank(locHF) && Abs((locHF - locHI) - DateDiff(locIni, locFim, TimeUnit.Minutes) / 60) > varLimDif}
                         ), e), "• " & t, Char(10))});
-                        If(IsBlank(locErros) && varModo = "EDITAR", ClearCollect(colDif, Filter(Table(     {Campo: "DataOperacional", Antes: Text(varEdit.DataOperacional, "dd/mm/yyyy"), Depois: Text(locData, "dd/mm/yyyy")},     {Campo: "Maquina", Antes: varEdit.Maquina, Depois: locMaq},     {Campo: "Inicio", Antes: Text(varEdit.Inicio, "dd/mm/yyyy hh:mm"), Depois: Text(locIni, "dd/mm/yyyy hh:mm")},     {Campo: "Fim", Antes: Text(varEdit.Fim, "dd/mm/yyyy hh:mm"), Depois: Text(locFim, "dd/mm/yyyy hh:mm")},     {Campo: "HorimetroInicial", Antes: Text(varEdit.HorimetroInicial), Depois: Text(locHI)},     {Campo: "HorimetroFinal", Antes: Text(varEdit.HorimetroFinal), Depois: Text(locHF)},     {Campo: "Salas", Antes: Concat(Filter(Table({c: "2", v: varEdit.Sala_2}, {c: "3", v: varEdit.Sala_3}, {c: "4", v: varEdit.Sala_4}, {c: "5A", v: varEdit.Sala_5A}, {c: "5B", v: varEdit.Sala_5B}, {c: "6", v: varEdit.Sala_6}, {c: "7", v: varEdit.Sala_7}), v), c, ", "), Depois: Concat(Sort(colSel, Ordem), Codigo, ", ")},     {Campo: "Avaliacao", Antes: varEdit.Avaliacao.Value, Depois: locAval},     {Campo: "JustificativaAvaliacao", Antes: Coalesce(varEdit.JustificativaAvaliacao, ""), Depois: If(locAval = "Bom", "", Trim(txtJustSrv.Text))},     {Campo: "ResponsavelSalaMatricula", Antes: Coalesce(varEdit.ResponsavelSalaMatricula, ""), Depois: locRespMat},     {Campo: "FaltaCaixa", Antes: If(Coalesce(varEdit.FaltaCaixa, false), "Sim " & Text(varEdit.FaltaCaixaInicio, "hh:mm") & "-" & Text(varEdit.FaltaCaixaFim, "hh:mm"), "Não"), Depois: If(locFalta, "Sim " & Text(locFaltaIni, "hh:mm") & "-" & Text(locFaltaFim, "hh:mm"), "Não")},     {Campo: "Basculamento", Antes: Coalesce(varEdit.Basculamento.Value, ""), Depois: locBasc},     {Campo: "TicketDescarte", Antes: Coalesce(varEdit.TicketDescarte, ""), Depois: If(locBasc = "Descarte", locTicket, "")},     {Campo: "Observacao", Antes: Coalesce(varEdit.Observacao, ""), Depois: Trim(txtObsSrv.Text)},     {Campo: "Operador", Antes: Lower(Trim(Coalesce(varEdit.PilotoEmail, ""))), Depois: locOperadorEmail} ), Antes <> Depois));  If(IsEmpty(colDif), UpdateContext({locErros: "• Nada foi alterado."})));
+                        If(IsBlank(locErros) && varModo = "EDITAR", ClearCollect(colDif, Filter(Table(     {Campo: "DataOperacional", Antes: Text(varEdit.DataOperacional, "dd/mm/yyyy"), Depois: Text(locData, "dd/mm/yyyy")},     {Campo: "Maquina", Antes: varEdit.Maquina, Depois: locMaq},     {Campo: "Inicio", Antes: Text(varEdit.Inicio, "dd/mm/yyyy hh:mm"), Depois: Text(locIni, "dd/mm/yyyy hh:mm")},     {Campo: "Fim", Antes: Text(varEdit.Fim, "dd/mm/yyyy hh:mm"), Depois: Text(locFim, "dd/mm/yyyy hh:mm")},     {Campo: "HorimetroInicial", Antes: Text(varEdit.HorimetroInicial), Depois: Text(locHI)},     {Campo: "HorimetroFinal", Antes: Text(varEdit.HorimetroFinal), Depois: Text(locHF)},     {Campo: "Salas", Antes: Concat(Filter(Table({c: "2", v: varEdit.Sala_2}, {c: "3", v: varEdit.Sala_3}, {c: "4", v: varEdit.Sala_4}, {c: "5A", v: varEdit.Sala_5A}, {c: "5B", v: varEdit.Sala_5B}, {c: "6", v: varEdit.Sala_6}, {c: "7", v: varEdit.Sala_7}), v), c, ", "), Depois: Concat(Sort(colSel, Ordem), Codigo, ", ")},     {Campo: "Avaliacao", Antes: varEdit.Avaliacao.Value, Depois: locAval},     {Campo: "JustificativaAvaliacao", Antes: Coalesce(varEdit.JustificativaAvaliacao, ""), Depois: If(locAval = "Bom", "", Trim(txtJustSrv.Text))},     {Campo: "ResponsavelSalaMatricula", Antes: Coalesce(varEdit.ResponsavelSalaMatricula, ""), Depois: locRespMat},     {Campo: "FaltaCaixa", Antes: If(Coalesce(varEdit.FaltaCaixa, false), "Sim " & Text(varEdit.FaltaCaixaInicio, "hh:mm") & "-" & Text(varEdit.FaltaCaixaFim, "hh:mm"), "Não"), Depois: If(locFalta, "Sim " & Text(locFaltaIni, "hh:mm") & "-" & Text(locFaltaFim, "hh:mm"), "Não")},     {Campo: "Basculamento", Antes: Coalesce(varEdit.Basculamento.Value, ""), Depois: locBasc},     {Campo: "TicketDescarte", Antes: With({notaBruta: Coalesce(varEdit.Observacao, "")}, With({linhaTicket: Substitute(First(Split(notaBruta, Char(10))).Value, Char(13), "")}, If(varEdit.Basculamento.Value = "Descarte" && IsMatch(linhaTicket, "^#Ticket Descarte: [0-9]+#$"), Mid(linhaTicket, 15, Len(linhaTicket) - 15), ""))), Depois: If(locBasc = "Descarte", locTicket, "")},     {Campo: "Observacao", Antes: With({notaBruta: Coalesce(varEdit.Observacao, "")}, With({linhaTicket: Substitute(First(Split(notaBruta, Char(10))).Value, Char(13), "")}, If(varEdit.Basculamento.Value = "Descarte" && IsMatch(linhaTicket, "^#Ticket Descarte: [0-9]+#$"), If(Len(notaBruta) > Len(linhaTicket), Mid(notaBruta, Len(First(Split(notaBruta, Char(10))).Value) + 2, Len(notaBruta)), ""), notaBruta))), Depois: TrimEnds(txtObsSrv.Text)},     {Campo: "Operador", Antes: Lower(Trim(Coalesce(varEdit.PilotoEmail, ""))), Depois: locOperadorEmail} ), Antes <> Depois));  If(IsEmpty(colDif), UpdateContext({locErros: "• Nada foi alterado."})));
                         If(
-                            !IsBlank(locErros), false,
+                            !IsBlank(locErros), Notify(First(Split(locErros, Char(10))).Value, NotificationType.Error, 4500),
                             !IsBlank(locAvisos) && !locConfirmar, UpdateContext({locConfirmar: true}),
                             Set(varRegSalvo, Blank());
                             Set(varGravando, true);
@@ -3050,8 +3062,8 @@ Screens:
                                     Avaliacao: {Value: locAval}, JustificativaAvaliacao: If(locAval = "Bom", Blank(), Trim(txtJustSrv.Text)),
                                     ResponsavelSalaNome: If(IsBlank(locRespNome), Blank(), Proper(locRespNome)), ResponsavelSalaMatricula: locRespMat,
                                     FaltaCaixa: locFalta, FaltaCaixaInicio: If(locFalta, locFaltaIni, Blank()), FaltaCaixaFim: If(locFalta, locFaltaFim, Blank()),
-                                    Basculamento: If(IsBlank(locBasc), Blank(), {Value: locBasc}), TicketDescarte: If(locBasc = "Descarte", locTicket, Blank()),
-                                    Observacao: Trim(txtObsSrv.Text), Situacao: {Value: "Ativo"},
+                                    Basculamento: If(IsBlank(locBasc), Blank(), {Value: locBasc}),
+                                    Observacao: If(locBasc = "Descarte", "#Ticket Descarte: " & locTicket & "#" & If(!IsBlank(TrimEnds(txtObsSrv.Text)), Char(10), ""), "") & TrimEnds(txtObsSrv.Text), Situacao: {Value: "Ativo"},
                                     CriadoPorEmail: If(varModo = "EDITAR", varEdit.CriadoPorEmail, nfEmail), AlteradoPorEmail: If(varModo = "EDITAR", nfEmail, Blank())
                                 })),
                                 Set(varGravando, false);
@@ -3086,7 +3098,7 @@ Screens:
                       PressedBorderColor: =RGBA(0, 0, 0, 0)
                       FocusedBorderThickness: =2
                       FocusedBorderColor: =nfCiano
-                      AutoDisableOnSelect: =false
+                      AutoDisableOnSelect: '=true'
                       RadiusTopLeft: =16
                       RadiusTopRight: =16
                       RadiusBottomLeft: =16
@@ -3322,7 +3334,7 @@ Screens:
         - lblOkTxt2Srv:
             Control: Label@2.5.1
             Properties:
-              Text: '=If(IsBlank(varRegSalvo), "", "Basculada: " & Coalesce(varRegSalvo.Basculamento.Value, "não informado") & If(IsBlank(varRegSalvo.TicketDescarte), "", " (ticket " & varRegSalvo.TicketDescarte & ")") & "  ·  Operador: " & varRegSalvo.PilotoNome)'
+              Text: '=If(IsBlank(varRegSalvo), "", "Basculada: " & Coalesce(varRegSalvo.Basculamento.Value, "não informado") & If(IsBlank(If(locBasc = "Descarte", locTicket, "")), "", " (ticket " & If(locBasc = "Descarte", locTicket, "") & ")") & "  ·  Operador: " & varRegSalvo.PilotoNome)'
               Font: =nfFonte
               PaddingTop: =0
               PaddingBottom: =0
@@ -3343,7 +3355,19 @@ Screens:
             Control: Classic/Button@2.2.0
             Properties:
               Text: ="Registrar outro serviço"
-              OnSelect: '=Set(varModo, "NOVO"); Set(varEdit, Blank()); ClearCollect(colSel, FirstN(nfSalas, 0)); Clear(colRespBase); If(     varModo = "EDITAR" && !IsBlank(varEdit),     UpdateContext({locData: Date(Year(varEdit.DataOperacional), Month(varEdit.DataOperacional), Day(varEdit.DataOperacional)), locMaq: varEdit.Maquina, locHoraIni: Text(varEdit.Inicio, "hh:mm"), locHoraFim: Text(varEdit.Fim, "hh:mm"), locHorIni: Text(varEdit.HorimetroInicial), locHorFim: Text(varEdit.HorimetroFinal), locAval: varEdit.Avaliacao.Value, locJust: Coalesce(varEdit.JustificativaAvaliacao, ""), locObs: Coalesce(varEdit.Observacao, ""), locFalta: Coalesce(varEdit.FaltaCaixa, false), locFaltaI: If(IsBlank(varEdit.FaltaCaixaInicio), "", Text(varEdit.FaltaCaixaInicio, "hh:mm")), locFaltaF: If(IsBlank(varEdit.FaltaCaixaFim), "", Text(varEdit.FaltaCaixaFim, "hh:mm")), locBasc: Coalesce(varEdit.Basculamento.Value, ""), locTicket: Coalesce(varEdit.TicketDescarte, ""), locRespMat: Coalesce(varEdit.ResponsavelSalaMatricula, ""), locRespNome: Coalesce(varEdit.ResponsavelSalaNome, ""), locOperadorNome: Proper(Trim(varEdit.PilotoNome)), locOperadorEmail: Lower(Trim(varEdit.PilotoEmail))});     ForAll(Filter(nfSalas As s, Switch(s.Codigo, "2", varEdit.Sala_2, "3", varEdit.Sala_3, "4", varEdit.Sala_4, "5A", varEdit.Sala_5A, "5B", varEdit.Sala_5B, "6", varEdit.Sala_6, "7", varEdit.Sala_7, false)), Collect(colSel, ThisRecord));     If(CountRows(colSel) = 1, Switch(First(colSel).Codigo, "2", ClearCollect(colRespBase, FirstN(Sort(Filter(lstServicos, Sala_2 = true), Inicio, SortOrder.Descending), 300)), "3", ClearCollect(colRespBase, FirstN(Sort(Filter(lstServicos, Sala_3 = true), Inicio, SortOrder.Descending), 300)), "4", ClearCollect(colRespBase, FirstN(Sort(Filter(lstServicos, Sala_4 = true), Inicio, SortOrder.Descending), 300)), "5A", ClearCollect(colRespBase, FirstN(Sort(Filter(lstServicos, Sala_5A = true), Inicio, SortOrder.Descending), 300)), "5B", ClearCollect(colRespBase, FirstN(Sort(Filter(lstServicos, Sala_5B = true), Inicio, SortOrder.Descending), 300)), "6", ClearCollect(colRespBase, FirstN(Sort(Filter(lstServicos, Sala_6 = true), Inicio, SortOrder.Descending), 300)), "7", ClearCollect(colRespBase, FirstN(Sort(Filter(lstServicos, Sala_7 = true), Inicio, SortOrder.Descending), 300)))),     UpdateContext({locData: nfDiaOp, locMaq: "", locHoraIni: "", locHoraFim: "", locHorIni: "", locHorFim: "", locAval: "", locJust: "", locObs: "", locFalta: false, locFaltaI: "", locFaltaF: "", locBasc: "", locTicket: "", locRespMat: "", locRespNome: "", locOperadorNome: If(nfSupervisor, "", varUsuario.Nome), locOperadorEmail: If(nfSupervisor, "", nfEmail)}) ); UpdateContext({locAberto: "", locPopTicket: false, locSalvo: false, locErros: "", locAvisos: "", locConfirmar: false, locUltimo: Blank(), locHorasOk: false, locIni: Blank(), locFim: Blank()}); Reset(txtHoraIniSrv); Reset(txtHoraFimSrv); Reset(txtHorIniSrv); Reset(txtHorFimSrv); Reset(txtJustSrv); Reset(txtFaltaIniSrv); Reset(txtFaltaFimSrv); Reset(txtRespBuscaSrv); Reset(txtObsSrv); Reset(txtMotivoEdSrv); UpdateContext({locHorasOk: IsMatch(Trim(txtHoraIniSrv.Text), "^([01]?[0-9]|2[0-3]):?[0-5][0-9]$") && IsMatch(Trim(txtHoraFimSrv.Text), "^([01]?[0-9]|2[0-3]):?[0-5][0-9]$")}); If(locHorasOk, UpdateContext({locIni: DateAdd(DateTime(Year(locData), Month(locData), Day(locData), Value(Left(Substitute(Trim(txtHoraIniSrv.Text), ":", ""), Len(Substitute(Trim(txtHoraIniSrv.Text), ":", "")) - 2)), Value(Right(Substitute(Trim(txtHoraIniSrv.Text), ":", ""), 2)), 0), If(Value(Left(Substitute(Trim(txtHoraIniSrv.Text), ":", ""), Len(Substitute(Trim(txtHoraIniSrv.Text), ":", "")) - 2)) >= Coalesce(varHoraIniDia, 22), -1, 0), TimeUnit.Days)}); UpdateContext({locFim: With({wF: DateAdd(DateTime(Year(locData), Month(locData), Day(locData), Value(Left(Substitute(Trim(txtHoraFimSrv.Text), ":", ""), Len(Substitute(Trim(txtHoraFimSrv.Text), ":", "")) - 2)), Value(Right(Substitute(Trim(txtHoraFimSrv.Text), ":", ""), 2)), 0), If(Value(Left(Substitute(Trim(txtHoraFimSrv.Text), ":", ""), Len(Substitute(Trim(txtHoraFimSrv.Text), ":", "")) - 2)) >= Coalesce(varHoraIniDia, 22), -1, 0), TimeUnit.Days)}, If(wF <= locIni, DateAdd(wF, 1, TimeUnit.Days), wF))})); If(!IsBlank(locMaq), UpdateContext({locUltimo: First(Sort(Filter(lstServicos, Maquina = locMaq && Situacao.Value = "Ativo"), Inicio, SortOrder.Descending))}))'
+              OnSelect: |-
+                =Set(varModo, "NOVO"); Set(varEdit, Blank()); Clear(colSel); Clear(colRespBase); UpdateContext({locData: nfDiaOp, locMaq: "", locHoraIni: "", locHoraFim: "", locHorIni: "", locHorFim: "", locAval: "", locJust: "", locObs: "", locFalta: false, locFaltaI: "", locFaltaF: "", locBasc: "", locTicket: "", locRespMat: "", locRespNome: "", locOperadorNome: If(nfSupervisor, "", varUsuario.Nome), locOperadorEmail: If(nfSupervisor, "", nfEmail)});
+                UpdateContext({locAberto: "", locPopTicket: false, locSalvo: false, locErros: "", locAvisos: "", locConfirmar: false, locUltimo: Blank(), locHorasOk: false, locIni: Blank(), locFim: Blank()});
+                Reset(txtHoraIniSrv);
+                Reset(txtHoraFimSrv);
+                Reset(txtHorIniSrv);
+                Reset(txtHorFimSrv);
+                Reset(txtJustSrv);
+                Reset(txtFaltaIniSrv);
+                Reset(txtFaltaFimSrv);
+                Reset(txtRespBuscaSrv);
+                Reset(txtObsSrv);
+                Reset(txtMotivoEdSrv)
               Font: =nfFonte
               Size: =11.25
               FontWeight: =FontWeight.Semibold
@@ -3485,6 +3509,7 @@ Screens:
         - txtTicketSrv:
             Control: Classic/TextInput@2.3.2
             Properties:
+              VirtualKeyboardMode: '=VirtualKeyboardMode.Numeric'
               HintText: ="Nº do ticket"
               Default: =locTicket
               Font: =nfFonte
@@ -3508,7 +3533,7 @@ Screens:
               RadiusBottomLeft: =12
               RadiusBottomRight: =12
               AccessibleLabel: ="Número do ticket do descarte"
-              Format: =TextFormat.Number
+              Format: '=TextFormat.Text'
               FillPortions: =0
               LayoutMinWidth: =0
               LayoutMinHeight: =0
@@ -3555,7 +3580,7 @@ Screens:
             - btnTicketTirarSrv:
                 Control: Classic/Button@2.2.0
                 Properties:
-                  Text: =If(locBasc = "Descarte", "Tirar descarte", "Voltar")
+                  Text: =If(locBasc = "Descarte", "Tirar Descarte", "Voltar")
                   OnSelect: '=If(locBasc = "Descarte", UpdateContext({locBasc: "", locTicket: ""})); UpdateContext({locPopTicket: false, locConfirmar: false})'
                   Font: =nfFonte
                   Size: =11.25
@@ -3631,10 +3656,10 @@ Screens:
                 Set(varSincronizando, true);
                 Set(varSyncInicio, Now());
                 Set(varSyncOk, true);
-                IfError(Refresh(lstUsuarios), Set(varSyncOk, false));
+                IfError(Refresh(lstUsuariosApps), Set(varSyncOk, false));
                 IfError(Refresh(lstCadastros), Set(varSyncOk, false));
                 IfError(Refresh(lstServicos), Set(varSyncOk, false));
-                IfError(ClearCollect(colUsrSync, lstUsuarios), Set(varSyncOk, false));
+                IfError(ClearCollect(colUsrSync, AddColumns(lstUsuariosApps, PerfilVar, Switch(Upper(Trim(Perfil)), "ADMIN", "Administrador", "LANCADOR", If(Coalesce(SupVarredeira, false), "Supervisor", "Operador"), "Consulta"))), Set(varSyncOk, false));
                 IfError(ClearCollect(colCadSync, lstCadastros), Set(varSyncOk, false));
                 IfError(ClearCollect(colDiaSync, Filter(lstServicos, DataOperacional >= DateAdd(nfDiaOp, -1, TimeUnit.Days) && DataOperacional <= DateAdd(nfDiaOp, 1, TimeUnit.Days))), Set(varSyncOk, false));
                 // só aplica se ninguém começou a gravar enquanto lia
@@ -3642,7 +3667,7 @@ Screens:
                     varSyncOk && !varGravando,
                     Set(varUsrSync, LookUp(colUsrSync, Lower(Trim(Email)) = nfEmail));
                     Set(varPerfilAntes, varPerfil);
-                    Set(varPerfilNovo, If(IsBlank(varUsrSync) || !Coalesce(varUsrSync.Ativo, true), "SEM", Switch(varUsrSync.Perfil.Value, "Administrador", "ADMIN", "Supervisor", "SUPERVISOR", "OPERADOR")));
+                    Set(varPerfilNovo, If(IsBlank(varUsrSync) || !Coalesce(varUsrSync.Ativo, true), "SEM", Switch(varUsrSync.PerfilVar, "Administrador", "ADMIN", "Supervisor", "SUPERVISOR", "Operador", "OPERADOR", "SEM")));
                     If(Concat(colUsrSync, ID & ":" & Text(Modificado, "yyyymmddhhmmss"), ",") <> Concat(colUsr, ID & ":" & Text(Modificado, "yyyymmddhhmmss"), ","), ClearCollect(colUsr, colUsrSync));
                     If(
                         varPerfilNovo <> varPerfil || varUsrSync.Modificado <> varUsr.Modificado,

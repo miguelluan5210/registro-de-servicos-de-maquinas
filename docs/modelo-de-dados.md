@@ -23,8 +23,7 @@ Um item por serviço da varredeira.
 | ResponsavelSalaNome, ResponsavelSalaMatricula | texto | responsável da sala (opcional) |
 | FaltaCaixa, FaltaCaixaInicio, FaltaCaixaFim | sim/não, data e hora | falta de caixa e o horário dela |
 | Basculamento | escolha | Caixa ou Descarte (opcional) |
-| TicketDescarte | texto | número do ticket quando basculou no descarte |
-| Observacao | texto | ocorrências |
+| Observacao | texto | ocorrências. Quando basculou no descarte, começa com o número do ticket |
 | Situacao | escolha | Ativo ou Cancelado |
 | MotivoCancelamento | texto | obrigatório no cancelamento |
 | CriadoPorEmail, AlteradoPorEmail | texto | quem lançou e quem alterou |
@@ -43,15 +42,20 @@ Máquinas, salas e parâmetros numa lista só, separados pela coluna `Tipo`.
 
 Parâmetros: `InicioDiaOperacional`, `SalasPlanejadasDia`, `JanelaAderenciaCurta`, `JanelaAderenciaLonga`, `LimiteDifHorimetroRelogio`, `PrazoEdicaoOperadorHoras`.
 
-### lstUsuarios
+### lstUsuariosApps
 
-| Coluna | Uso |
+Lista única de usuários, a mesma dos outros apps: a pessoa é cadastrada uma vez só e o perfil vale pra todos.
+
+| Coluna | Para que serve |
 |---|---|
-| Title | nome |
-| Email | o mesmo do login |
-| Matricula | matrícula |
-| Perfil | Operador, Supervisor ou Administrador |
-| Ativo | inativo perde o acesso |
+| `Title`, `Email`, `Matricula` | Quem é. O e-mail é o mesmo do login |
+| `Perfil` | ADMIN, LANCADOR ou CONSULTA, igual em todos os apps |
+| `Gerência` | Usada pelo app de estoque |
+| `Salas` | Salas da pessoa (`0` = todas, ou `2;4`) |
+| `Ativo` | Inativo perde a permissão |
+| `SupVarredeira` | Marca quem é supervisor neste app |
+
+Neste app, ADMIN é Administrador, LANCADOR é Operador (ou Supervisor, se tiver a marca) e CONSULTA não entra.
 
 ### lstAuditorias
 

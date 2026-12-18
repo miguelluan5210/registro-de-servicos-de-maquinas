@@ -16,12 +16,12 @@ Screens:
             Set(varCarregando, true);
             Concurrent(
                 Set(varFunc, LookUp(BaseFuncionarios, email_do_funcionario = nfEmail)),
-                ClearCollect(colUsr, lstUsuarios),
+                ClearCollect(colUsr, AddColumns(lstUsuariosApps, PerfilVar, Switch(Upper(Trim(Perfil)), "ADMIN", "Administrador", "LANCADOR", If(Coalesce(SupVarredeira, false), "Supervisor", "Operador"), "Consulta"))),
                 ClearCollect(colCad, lstCadastros)
             );
             Set(varUsr, LookUp(colUsr, Lower(Trim(Email)) = nfEmail));
             Set(varUsuario, {Email: nfEmail, Nome: Coalesce(varUsr.Title, varFunc.denominacao_do_funcionario, User().FullName), Matricula: Coalesce(varUsr.Matricula, varFunc.matricula_do_funcionario)});
-            Set(varPerfil, If(IsBlank(varUsr) || !Coalesce(varUsr.Ativo, true), "SEM", Switch(varUsr.Perfil.Value, "Administrador", "ADMIN", "Supervisor", "SUPERVISOR", "OPERADOR")));
+            Set(varPerfil, If(IsBlank(varUsr) || !Coalesce(varUsr.Ativo, true), "SEM", Switch(varUsr.PerfilVar, "Administrador", "ADMIN", "Supervisor", "SUPERVISOR", "Operador", "OPERADOR", "SEM")));
             Set(varHoraIniDia, IfError(Coalesce(Value(Left(LookUp(colCad, Tipo.Value = "Parâmetro" && Codigo = "InicioDiaOperacional").Valor, 2)), 22), 22)); Set(varLimDif, IfError(Value(Substitute(LookUp(colCad, Tipo.Value = "Parâmetro" && Codigo = "LimiteDifHorimetroRelogio").Valor, ",", "."), "en-US"), Blank())); Set(varPrazoEdicao, IfError(Value(Substitute(With({wN: LookUp(colCad, Tipo.Value = "Parâmetro" && Codigo = "PrazoEdicaoOperadorHoras")}, If(IsBlank(wN), LookUp(colCad, Tipo.Value = "Parâmetro" && Codigo = "PrazoEdicaoPilotoHoras").Valor, wN.Valor)), ",", "."), "en-US"), Blank()));
             Set(varHistDias, 7); Set(varHistMaq, ""); Set(varHistSala, ""); Set(varHistSit, "Ativo"); Set(varHistTurno, ""); Set(varHistOp, ""); Set(varHistOpNome, "");
             Set(varModo, "NOVO"); Set(varGravando, false);
@@ -595,7 +595,7 @@ Screens:
                     - lblSemAcessoTxtIni:
                         Control: Label@2.5.1
                         Properties:
-                          Text: ="Seu e-mail (" & nfEmail & ") não está ativo na lista de usuários da varredeira. Peça ao administrador para cadastrar você com o perfil certo."
+                          Text: "=\"Seu e-mail (\" & nfEmail & \") não tem acesso ao app da varredeira. Peça ao administrador para cadastrar você com o perfil certo.\""
                           Font: =nfFonte
                           PaddingTop: =0
                           PaddingBottom: =0
@@ -1387,10 +1387,10 @@ Screens:
                 Set(varSincronizando, true);
                 Set(varSyncInicio, Now());
                 Set(varSyncOk, true);
-                IfError(Refresh(lstUsuarios), Set(varSyncOk, false));
+                IfError(Refresh(lstUsuariosApps), Set(varSyncOk, false));
                 IfError(Refresh(lstCadastros), Set(varSyncOk, false));
                 IfError(Refresh(lstServicos), Set(varSyncOk, false));
-                IfError(ClearCollect(colUsrSync, lstUsuarios), Set(varSyncOk, false));
+                IfError(ClearCollect(colUsrSync, AddColumns(lstUsuariosApps, PerfilVar, Switch(Upper(Trim(Perfil)), "ADMIN", "Administrador", "LANCADOR", If(Coalesce(SupVarredeira, false), "Supervisor", "Operador"), "Consulta"))), Set(varSyncOk, false));
                 IfError(ClearCollect(colCadSync, lstCadastros), Set(varSyncOk, false));
                 IfError(ClearCollect(colDiaSync, Filter(lstServicos, DataOperacional >= DateAdd(nfDiaOp, -1, TimeUnit.Days) && DataOperacional <= DateAdd(nfDiaOp, 1, TimeUnit.Days))), Set(varSyncOk, false));
                 // só aplica se ninguém começou a gravar enquanto lia
@@ -1398,7 +1398,7 @@ Screens:
                     varSyncOk && !varGravando,
                     Set(varUsrSync, LookUp(colUsrSync, Lower(Trim(Email)) = nfEmail));
                     Set(varPerfilAntes, varPerfil);
-                    Set(varPerfilNovo, If(IsBlank(varUsrSync) || !Coalesce(varUsrSync.Ativo, true), "SEM", Switch(varUsrSync.Perfil.Value, "Administrador", "ADMIN", "Supervisor", "SUPERVISOR", "OPERADOR")));
+                    Set(varPerfilNovo, If(IsBlank(varUsrSync) || !Coalesce(varUsrSync.Ativo, true), "SEM", Switch(varUsrSync.PerfilVar, "Administrador", "ADMIN", "Supervisor", "SUPERVISOR", "Operador", "OPERADOR", "SEM")));
                     If(Concat(colUsrSync, ID & ":" & Text(Modificado, "yyyymmddhhmmss"), ",") <> Concat(colUsr, ID & ":" & Text(Modificado, "yyyymmddhhmmss"), ","), ClearCollect(colUsr, colUsrSync));
                     If(
                         varPerfilNovo <> varPerfil || varUsrSync.Modificado <> varUsr.Modificado,

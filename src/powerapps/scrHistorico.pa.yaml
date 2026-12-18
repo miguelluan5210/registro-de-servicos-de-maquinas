@@ -2009,9 +2009,9 @@ Screens:
                             {r: "Avaliação", v: varHistSel.Avaliacao.Value & If(IsBlank(varHistSel.JustificativaAvaliacao), "", " · " & varHistSel.JustificativaAvaliacao)},
                             {r: "Falta de caixa", v: If(Coalesce(varHistSel.FaltaCaixa, false), "Sim, " & Text(varHistSel.FaltaCaixaInicio, "hh:mm") & " a " & Text(varHistSel.FaltaCaixaFim, "hh:mm"), "Não")},
                             {r: "Varredeira basculada", v: Coalesce(varHistSel.Basculamento.Value, "Não informado")},
-                            {r: "Ticket descarte", v: Coalesce(varHistSel.TicketDescarte, "")},
+                            {r: "Ticket Descarte", v: With({notaBruta: Coalesce(varHistSel.Observacao, "")}, With({linhaTicket: Substitute(First(Split(notaBruta, Char(10))).Value, Char(13), "")}, If(varHistSel.Basculamento.Value = "Descarte" && IsMatch(linhaTicket, "^#Ticket Descarte: [0-9]+#$"), Mid(linhaTicket, 15, Len(linhaTicket) - 15), "")))},
                             {r: "Responsável da sala", v: If(IsBlank(varHistSel.ResponsavelSalaMatricula), "—", Coalesce(varHistSel.ResponsavelSalaNome, "") & " (" & varHistSel.ResponsavelSalaMatricula & ")")},
-                            {r: "Observação", v: Coalesce(varHistSel.Observacao, "—")},
+                            {r: "Observação", v: Coalesce(With({notaBruta: Coalesce(varHistSel.Observacao, "")}, With({linhaTicket: Substitute(First(Split(notaBruta, Char(10))).Value, Char(13), "")}, If(varHistSel.Basculamento.Value = "Descarte" && IsMatch(linhaTicket, "^#Ticket Descarte: [0-9]+#$"), If(Len(notaBruta) > Len(linhaTicket), Mid(notaBruta, Len(First(Split(notaBruta, Char(10))).Value) + 2, Len(notaBruta)), ""), notaBruta))), "—")},
                             {r: "Lançado por", v: Coalesce(varHistSel.CriadoPorEmail, "") & " em " & Text(varHistSel.Criado, "dd/mm/yyyy hh:mm")},
                             {r: "Motivo do cancelamento", v: Coalesce(varHistSel.MotivoCancelamento, "")}
                         ), !IsBlank(v))) * If(nfCelular, 56, 40) + 12 + 22 + 12 + If(IsEmpty(colAudSel), 20, CountRows(colAudSel) * 58) + 20, 0))
@@ -2300,9 +2300,9 @@ Screens:
                                 {r: "Avaliação", v: varHistSel.Avaliacao.Value & If(IsBlank(varHistSel.JustificativaAvaliacao), "", " · " & varHistSel.JustificativaAvaliacao)},
                                 {r: "Falta de caixa", v: If(Coalesce(varHistSel.FaltaCaixa, false), "Sim, " & Text(varHistSel.FaltaCaixaInicio, "hh:mm") & " a " & Text(varHistSel.FaltaCaixaFim, "hh:mm"), "Não")},
                                 {r: "Varredeira basculada", v: Coalesce(varHistSel.Basculamento.Value, "Não informado")},
-                                {r: "Ticket descarte", v: Coalesce(varHistSel.TicketDescarte, "")},
+                                {r: "Ticket Descarte", v: With({notaBruta: Coalesce(varHistSel.Observacao, "")}, With({linhaTicket: Substitute(First(Split(notaBruta, Char(10))).Value, Char(13), "")}, If(varHistSel.Basculamento.Value = "Descarte" && IsMatch(linhaTicket, "^#Ticket Descarte: [0-9]+#$"), Mid(linhaTicket, 15, Len(linhaTicket) - 15), "")))},
                                 {r: "Responsável da sala", v: If(IsBlank(varHistSel.ResponsavelSalaMatricula), "—", Coalesce(varHistSel.ResponsavelSalaNome, "") & " (" & varHistSel.ResponsavelSalaMatricula & ")")},
-                                {r: "Observação", v: Coalesce(varHistSel.Observacao, "—")},
+                                {r: "Observação", v: Coalesce(With({notaBruta: Coalesce(varHistSel.Observacao, "")}, With({linhaTicket: Substitute(First(Split(notaBruta, Char(10))).Value, Char(13), "")}, If(varHistSel.Basculamento.Value = "Descarte" && IsMatch(linhaTicket, "^#Ticket Descarte: [0-9]+#$"), If(Len(notaBruta) > Len(linhaTicket), Mid(notaBruta, Len(First(Split(notaBruta, Char(10))).Value) + 2, Len(notaBruta)), ""), notaBruta))), "—")},
                                 {r: "Lançado por", v: Coalesce(varHistSel.CriadoPorEmail, "") & " em " & Text(varHistSel.Criado, "dd/mm/yyyy hh:mm")},
                                 {r: "Motivo do cancelamento", v: Coalesce(varHistSel.MotivoCancelamento, "")}
                             ), !IsBlank(v))) * If(nfCelular, 56, 40) + 12 + 22 + 12 + If(IsEmpty(colAudSel), 20, CountRows(colAudSel) * 58) + 20
@@ -2510,9 +2510,9 @@ Screens:
                                     {r: "Avaliação", v: varHistSel.Avaliacao.Value & If(IsBlank(varHistSel.JustificativaAvaliacao), "", " · " & varHistSel.JustificativaAvaliacao)},
                                     {r: "Falta de caixa", v: If(Coalesce(varHistSel.FaltaCaixa, false), "Sim, " & Text(varHistSel.FaltaCaixaInicio, "hh:mm") & " a " & Text(varHistSel.FaltaCaixaFim, "hh:mm"), "Não")},
                                     {r: "Varredeira basculada", v: Coalesce(varHistSel.Basculamento.Value, "Não informado")},
-                                    {r: "Ticket descarte", v: Coalesce(varHistSel.TicketDescarte, "")},
+                                    {r: "Ticket Descarte", v: With({notaBruta: Coalesce(varHistSel.Observacao, "")}, With({linhaTicket: Substitute(First(Split(notaBruta, Char(10))).Value, Char(13), "")}, If(varHistSel.Basculamento.Value = "Descarte" && IsMatch(linhaTicket, "^#Ticket Descarte: [0-9]+#$"), Mid(linhaTicket, 15, Len(linhaTicket) - 15), "")))},
                                     {r: "Responsável da sala", v: If(IsBlank(varHistSel.ResponsavelSalaMatricula), "—", Coalesce(varHistSel.ResponsavelSalaNome, "") & " (" & varHistSel.ResponsavelSalaMatricula & ")")},
-                                    {r: "Observação", v: Coalesce(varHistSel.Observacao, "—")},
+                                    {r: "Observação", v: Coalesce(With({notaBruta: Coalesce(varHistSel.Observacao, "")}, With({linhaTicket: Substitute(First(Split(notaBruta, Char(10))).Value, Char(13), "")}, If(varHistSel.Basculamento.Value = "Descarte" && IsMatch(linhaTicket, "^#Ticket Descarte: [0-9]+#$"), If(Len(notaBruta) > Len(linhaTicket), Mid(notaBruta, Len(First(Split(notaBruta, Char(10))).Value) + 2, Len(notaBruta)), ""), notaBruta))), "—")},
                                     {r: "Lançado por", v: Coalesce(varHistSel.CriadoPorEmail, "") & " em " & Text(varHistSel.Criado, "dd/mm/yyyy hh:mm")},
                                     {r: "Motivo do cancelamento", v: Coalesce(varHistSel.MotivoCancelamento, "")}
                                 ), !IsBlank(v))
@@ -2535,9 +2535,9 @@ Screens:
                                     {r: "Avaliação", v: varHistSel.Avaliacao.Value & If(IsBlank(varHistSel.JustificativaAvaliacao), "", " · " & varHistSel.JustificativaAvaliacao)},
                                     {r: "Falta de caixa", v: If(Coalesce(varHistSel.FaltaCaixa, false), "Sim, " & Text(varHistSel.FaltaCaixaInicio, "hh:mm") & " a " & Text(varHistSel.FaltaCaixaFim, "hh:mm"), "Não")},
                                     {r: "Varredeira basculada", v: Coalesce(varHistSel.Basculamento.Value, "Não informado")},
-                                    {r: "Ticket descarte", v: Coalesce(varHistSel.TicketDescarte, "")},
+                                    {r: "Ticket Descarte", v: With({notaBruta: Coalesce(varHistSel.Observacao, "")}, With({linhaTicket: Substitute(First(Split(notaBruta, Char(10))).Value, Char(13), "")}, If(varHistSel.Basculamento.Value = "Descarte" && IsMatch(linhaTicket, "^#Ticket Descarte: [0-9]+#$"), Mid(linhaTicket, 15, Len(linhaTicket) - 15), "")))},
                                     {r: "Responsável da sala", v: If(IsBlank(varHistSel.ResponsavelSalaMatricula), "—", Coalesce(varHistSel.ResponsavelSalaNome, "") & " (" & varHistSel.ResponsavelSalaMatricula & ")")},
-                                    {r: "Observação", v: Coalesce(varHistSel.Observacao, "—")},
+                                    {r: "Observação", v: Coalesce(With({notaBruta: Coalesce(varHistSel.Observacao, "")}, With({linhaTicket: Substitute(First(Split(notaBruta, Char(10))).Value, Char(13), "")}, If(varHistSel.Basculamento.Value = "Descarte" && IsMatch(linhaTicket, "^#Ticket Descarte: [0-9]+#$"), If(Len(notaBruta) > Len(linhaTicket), Mid(notaBruta, Len(First(Split(notaBruta, Char(10))).Value) + 2, Len(notaBruta)), ""), notaBruta))), "—")},
                                     {r: "Lançado por", v: Coalesce(varHistSel.CriadoPorEmail, "") & " em " & Text(varHistSel.Criado, "dd/mm/yyyy hh:mm")},
                                     {r: "Motivo do cancelamento", v: Coalesce(varHistSel.MotivoCancelamento, "")}
                                 ), !IsBlank(v))) * If(nfCelular, 56, 40)
@@ -3038,10 +3038,10 @@ Screens:
                 Set(varSincronizando, true);
                 Set(varSyncInicio, Now());
                 Set(varSyncOk, true);
-                IfError(Refresh(lstUsuarios), Set(varSyncOk, false));
+                IfError(Refresh(lstUsuariosApps), Set(varSyncOk, false));
                 IfError(Refresh(lstCadastros), Set(varSyncOk, false));
                 IfError(Refresh(lstServicos), Set(varSyncOk, false));
-                IfError(ClearCollect(colUsrSync, lstUsuarios), Set(varSyncOk, false));
+                IfError(ClearCollect(colUsrSync, AddColumns(lstUsuariosApps, PerfilVar, Switch(Upper(Trim(Perfil)), "ADMIN", "Administrador", "LANCADOR", If(Coalesce(SupVarredeira, false), "Supervisor", "Operador"), "Consulta"))), Set(varSyncOk, false));
                 IfError(ClearCollect(colCadSync, lstCadastros), Set(varSyncOk, false));
                 IfError(ClearCollect(colDiaSync, Filter(lstServicos, DataOperacional >= DateAdd(nfDiaOp, -1, TimeUnit.Days) && DataOperacional <= DateAdd(nfDiaOp, 1, TimeUnit.Days))), Set(varSyncOk, false));
                     IfError(If(nfSupervisor, ClearCollect(colHistSync, Filter(lstServicos, DataOperacional >= DateAdd(nfDiaOp, -(varHistDias - 1), TimeUnit.Days))), ClearCollect(colHistSync, Filter(lstServicos, DataOperacional >= DateAdd(nfDiaOp, -(varHistDias - 1), TimeUnit.Days) && (PilotoEmail = nfEmail || CriadoPorEmail = nfEmail)))), Set(varSyncOk, false));
@@ -3050,7 +3050,7 @@ Screens:
                     varSyncOk && !varGravando,
                     Set(varUsrSync, LookUp(colUsrSync, Lower(Trim(Email)) = nfEmail));
                     Set(varPerfilAntes, varPerfil);
-                    Set(varPerfilNovo, If(IsBlank(varUsrSync) || !Coalesce(varUsrSync.Ativo, true), "SEM", Switch(varUsrSync.Perfil.Value, "Administrador", "ADMIN", "Supervisor", "SUPERVISOR", "OPERADOR")));
+                    Set(varPerfilNovo, If(IsBlank(varUsrSync) || !Coalesce(varUsrSync.Ativo, true), "SEM", Switch(varUsrSync.PerfilVar, "Administrador", "ADMIN", "Supervisor", "SUPERVISOR", "Operador", "OPERADOR", "SEM")));
                     If(Concat(colUsrSync, ID & ":" & Text(Modificado, "yyyymmddhhmmss"), ",") <> Concat(colUsr, ID & ":" & Text(Modificado, "yyyymmddhhmmss"), ","), ClearCollect(colUsr, colUsrSync));
                     If(
                         varPerfilNovo <> varPerfil || varUsrSync.Modificado <> varUsr.Modificado,

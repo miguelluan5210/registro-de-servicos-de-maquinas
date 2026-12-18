@@ -10,7 +10,7 @@ App:
   Properties:
     Formulas: |-
       =// ===== Controle de Varredeiras · fórmulas nomeadas =====
-      // --- Paleta (igual ao app de estoque) ---
+      // --- Paleta da empresa (igual ao app de estoque) ---
       nfAzul = ColorValue("#113CEA");
       nfAzulEscuro = ColorValue("#0A2BB5");
       nfAzulClaro = ColorValue("#EAF0FF");
@@ -70,8 +70,8 @@ App:
       nfSalas = Sort(Filter(colCad, Tipo.Value = "Sala" && Coalesce(Ativo, true)), Ordem);
       nfMaquinasTodas = Sort(Filter(colCad, Tipo.Value = "Máquina"), Ordem);
       nfSalasTodas = Sort(Filter(colCad, Tipo.Value = "Sala"), Ordem);
-      // --- Operadores ativos (colUsr = lstUsuarios). Quem tem o perfil antigo "Piloto" também entra ---
-      nfOperadores = Sort(Filter(colUsr, Coalesce(Ativo, true) && !IsBlank(Email) && !(Perfil.Value in ["Administrador", "Supervisor"])), Title);
+      // --- Operadores ativos (colUsr = lstUsuariosApps): LANCADOR sem a marca de supervisor ---
+      nfOperadores = Sort(Filter(colUsr, Coalesce(Ativo, true) && !IsBlank(Email) && PerfilVar = "Operador"), Title);
       // --- Dia operacional: começa às InicioDiaOperacional (padrão 22h) do dia anterior ---
       nfDiaOp = If(Hour(Now()) >= Coalesce(varHoraIniDia, 22), DateAdd(Today(), 1, TimeUnit.Days), Today());
       // --- Serviços ativos do dia operacional atual (colDiaServ) ---
